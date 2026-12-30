@@ -109,7 +109,7 @@ label.ck{display:flex;gap:8px;align-items:center;font-size:14px;margin:8px 0}lab
 <div id="app" class="hide">
 <header class="top" style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between">
   <div><h1>Meal log</h1><div class="mut sm" id="sub"></div></div>
-  <nav><a href="/garden">Garden</a><a href="#kit">Our kitchen</a><a href="#find">Find a meal</a><a href="#bk">Backups</a></nav>
+  <nav><a href="#kit">Our kitchen</a><a href="#find">Find a meal</a><a href="#bk">Backups</a><a href="/garden">Garden</a></nav>
   <div class="acts"><button id="sync" class="p">Sync from Paprika</button><button id="logout" class="s" style="display:none">Sign out</button></div>
 </header>
 <div id="banner"></div>
@@ -341,7 +341,7 @@ $("rgo").onclick=async()=>{const on=pick(),n=toAdd();if(!on.length||!n)return;$(
 function needLogin(msg){clearTimeout(pollT);$("app").classList.add("hide");$("login").classList.remove("hide");$("lerr").textContent=msg||"";$("tok").value="";setTimeout(()=>$("tok").focus(),50)}
 async function open(){tok=$("tok").value.trim()||tok;if(!tok)return needLogin("");
   try{await loadStats();try{localStorage.setItem("mealtok",tok)}catch(e){}
-    $("login").classList.add("hide");$("app").classList.remove("hide");loadBk()}
+    $("login").classList.add("hide");$("app").classList.remove("hide");await loadBk();if(location.hash)document.querySelector(location.hash)?.scrollIntoView()}
   catch(e){needLogin(e.auth?e.message:"Could not load: "+e.message)}}
 $("go").onclick=open;$("tok").onkeydown=e=>{if(e.key==="Enter")open()};
 $("logout").onclick=()=>{try{localStorage.removeItem("mealtok")}catch(e){}tok="";needLogin("")};

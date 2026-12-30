@@ -1,45 +1,130 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Garden</title>
+<title>Meal log - Garden</title>
 <style>
-:root{--bg:#fff;--fg:#1c1b19;--mut:#6b6a66;--bar:#2f6f5e;--card:#f4f3ef;--line:#ddd}
-@media(prefers-color-scheme:dark){:root{--bg:#161615;--fg:#eceae4;--mut:#9a988f;--bar:#5db39b;--card:#222220;--line:#383835}}
-body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif;max-width:900px;margin-inline:auto}
-h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:0 0 8px}.mut{color:var(--mut);font-size:13px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:14px}
-.card{background:var(--card);border-radius:10px;padding:12px}
-.row{display:grid;grid-template-columns:minmax(80px,38%) 1fr 36px;gap:6px;align-items:center;font-size:13px;margin:3px 0}
-.row span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bar{height:10px;background:var(--bar);border-radius:3px}.n{text-align:right;color:var(--mut)}
-input,button{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
-#err{color:#c0392b}
-table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
-td.a{display:flex;gap:4px;flex-wrap:wrap}td.a button{font-size:12px;padding:3px 7px}
-button.del{color:#c0392b}details{margin-top:8px;font-size:13px}
-#bkbox{margin-top:18px}
-nav{display:flex;gap:6px;margin:10px 0}nav button[aria-selected=true]{background:var(--bar);color:#fff;border-color:var(--bar)}
-[hidden]{display:none!important}.tab{display:none}.tab.on{display:block}
-#garden .card{margin-top:12px}select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);max-width:100%}
-a{color:var(--bar)}button{cursor:pointer}
-.alert{border:1px solid #c8901c;border-radius:10px;padding:10px 12px;margin-top:12px}
+:root{--bg:#f7f6f2;--card:#fff;--fg:#1d1c1a;--mut:#6c6a64;--line:#e6e3dc;--acc:#2f6f5e;--acc-fg:#fff;--acc-soft:#e3f0ec;--bad:#b42318;--bad-soft:#fdecea;--ok:#1d7a4f;--shadow:0 1px 2px rgba(0,0,0,.05)}
+@media(prefers-color-scheme:dark){:root{--bg:#141413;--card:#1e1e1c;--fg:#ecebe6;--mut:#a09e95;--line:#34332f;--acc:#5db39b;--acc-fg:#10201b;--acc-soft:#1f302b;--bad:#ff8a7a;--bad-soft:#35201d;--ok:#6fd3a2;--shadow:none}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:16px 16px 56px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:6px 0 16px}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+h2{font-size:15px;margin:0;font-weight:650}
+.mut{color:var(--mut)}.sm{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tile b{display:block;font-size:22px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tile span{font-size:12px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;margin-bottom:12px}
+.wide{grid-column:1/-1}
+.row{display:grid;grid-template-columns:minmax(70px,36%) 1fr 38px;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.row .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{height:8px;background:var(--acc-soft);border-radius:4px;overflow:hidden}
+.bar{height:100%;background:var(--acc);border-radius:4px}
+.n{text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
+.cols{display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:10px}
+.cols div{flex:1;background:var(--acc);border-radius:3px 3px 0 0;min-height:2px;opacity:.9}
+.cols div:hover{opacity:1}
+.ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:4px}
+button{font:inherit;font-size:14px;padding:7px 13px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+button:hover{border-color:var(--mut)}button:disabled{opacity:.5;cursor:default}
+button.p{background:var(--acc);color:var(--acc-fg);border-color:var(--acc);font-weight:600}
+button.s{padding:5px 10px;font-size:13px}
+button.d{color:var(--bad)}button.d:hover{border-color:var(--bad)}
+input{font:inherit;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--fg);width:100%}
+.pill{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;background:var(--acc-soft);color:var(--acc);font-weight:600}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.pt{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:8px}
+.pt:first-of-type{border-top:0}
+.pt .top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.pt .when{font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.res{font-size:13px;color:var(--ok)}.res.bad{color:var(--bad)}
+.prog{height:6px;background:var(--acc-soft);border-radius:3px;overflow:hidden;margin:6px 0}
+.prog i{display:block;height:100%;background:var(--acc);transition:width .4s}
+#login{max-width:420px;margin:12vh auto 0}
+#login p{margin:6px 0 12px}
+details{margin-top:10px;font-size:13px;color:var(--mut)}details summary{cursor:pointer}details p{margin:8px 0}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--fg);max-width:min(440px,92vw);padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h3{margin:0 0 8px;font-size:17px}dialog p{margin:0 0 16px}
+dialog .acts{justify-content:flex-end}
+.hide{display:none!important}
+button.x{padding:5px 9px;font-size:15px;line-height:1;color:var(--mut)}button.x:hover{color:var(--bad);border-color:var(--bad)}
+button.lr{display:block;width:100%;text-align:left;margin:4px 0;padding:9px 11px;font-size:14px}
+.scroll{overflow-x:auto;margin:0 -4px;padding:0 4px}
+table.heat,table.plain{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.heat th,.heat td,.plain th,.plain td{padding:5px 7px;text-align:center;white-space:nowrap}
+.heat th:first-child,.heat td:first-child,.plain th:first-child,.plain td:first-child{text-align:left}
+.heat th,.plain th{font-weight:600;color:var(--mut);font-size:12px;border-bottom:1px solid var(--line)}
+.plain thead th{position:sticky;top:0;background:var(--card);z-index:1}
+.plain td{border-top:1px solid var(--line)}.plain tr:first-child td{border-top:0}
+.heat td{border-radius:5px}.heat td.z{color:var(--mut);opacity:.5}
+.stk{display:flex;height:16px;border-radius:5px;overflow:hidden;background:var(--acc-soft)}
+.stk i{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut);margin:6px 0 10px}
+.leg b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.yr{display:grid;grid-template-columns:42px 1fr 36px;gap:8px;align-items:center;font-size:12px;margin:5px 0}
+.big{font-size:24px;letter-spacing:-.02em;margin:4px 0 6px}
+.lede{font-size:16px;line-height:1.5;margin:0 0 14px}.lede b{font-weight:650}
+.cols2{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px;margin-bottom:12px}
+.cap{color:var(--mut);font-size:13px;margin:3px 0 10px}
+header.top{position:sticky;top:0;z-index:5;margin:0 -16px 16px;padding:10px 16px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{font-size:13px;padding:5px 11px;border-radius:99px;color:var(--mut);text-decoration:none}
+nav a:hover{background:var(--acc-soft);color:var(--acc)}
+section.card,.card{scroll-margin-top:70px}
+.banner{display:flex;gap:10px;align-items:flex-start;background:var(--bad-soft);color:var(--bad);border:1px solid var(--bad);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+.banner b{display:block}.banner .x{margin-left:auto;border:0;background:none;color:inherit;font-size:20px;line-height:1;padding:0 4px;cursor:pointer}
+.sec{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:20px 2px 8px;font-weight:650}
+.find{display:flex;gap:8px}
+a.rl{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}a.rl:hover{color:var(--acc);text-decoration-color:var(--acc)}
+.hit{padding:10px 0;border-top:1px solid var(--line);display:grid;gap:2px}
+.hit:first-child{border-top:0}.hit b{font-weight:600}
+.lap{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 0;border-top:1px solid var(--line)}
+.lap:first-of-type{border-top:0}.lap span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rrow{display:grid;grid-template-columns:24px 1fr;gap:4px 10px;padding:10px 0;border-top:1px solid var(--line);align-items:start}
+.rrow:first-child{border-top:0}.rrow input{width:18px;height:18px;margin-top:2px;accent-color:var(--acc)}
+.rrow.off{opacity:.55}.rrow .d{grid-column:2}
+.note{font-size:13px;background:var(--acc-soft);border-radius:10px;padding:9px 11px;margin:10px 0}
+.note.warn{background:var(--bad-soft);color:var(--bad)}
+dialog.big{max-width:min(580px,94vw);width:100%;max-height:88vh;overflow:auto}
+label.ck{display:flex;gap:8px;align-items:center;font-size:14px;margin:8px 0}label.ck input{width:auto}
+@media(max-width:520px){main{padding:0 12px 56px}header.top{position:static;margin:0 -12px 12px;padding:8px 12px}.tile b{font-size:19px}.acts button{flex:1 1 auto}}
+[hidden]{display:none!important}
+nav a[aria-current=page]{background:var(--acc-soft);color:var(--acc);font-weight:600}
+a{color:var(--acc)}
+#garden>.card,#garden>.grid{margin-top:12px;margin-bottom:0}.card h2{margin-bottom:8px}
+input{width:auto}select{font:inherit;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--fg);max-width:100%}
+.alert{border:1px solid #c8901c;border-radius:12px;padding:10px 12px;margin-top:12px}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:12px}
-.pots{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 12px}.pots button{font-size:12px;text-align:left;min-width:76px}
-.pots button.full{border-color:var(--bar);border-width:2px}
+.pots{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin:6px 0 14px}
+.pots button{font-size:12px;text-align:left;padding:7px 9px;line-height:1.35;border-style:dashed;overflow:hidden}
+.pots button .mut{display:block}
+.pots button.full{border-style:solid;border-color:var(--acc);background:var(--acc);color:var(--acc-fg)}
+.pots button.full .mut{color:inherit;opacity:.85}
 .form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.form label{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:2px}
-.form label.chk{flex-direction:row;align-items:center}.form input[type=number]{width:80px}
-.scroll{overflow-x:auto}
+.form label.chk{flex-direction:row;align-items:center}.form input[type=number]{width:90px}
+#potdlg .form{display:grid;margin:10px 0 14px}#potdlg .form>*{width:100%}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
 </style></head><body>
-<h1>Garden</h1>
-<p><a href="/">&larr; Meal log</a></p>
+<main>
+<header class="top" style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between">
+  <div><h1>Meal log</h1><div class="mut sm" id="gmsg" role="status">Loading your garden...</div></div>
+  <nav><a href="/#kit">Our kitchen</a><a href="/#find">Find a meal</a><a href="/#bk">Backups</a><a href="/garden" aria-current="page">Garden</a></nav>
+  <div class="acts"><button id="sync" class="p">Sync from Paprika</button></div>
+</header>
 <div id="garden">
-<div class="mut" id="gmsg" role="status">Loading your garden...</div>
 <div id="galerts"></div>
 <div class="card"><h2>Next 7 days</h2><div class="week" id="gweek"></div></div>
 <div class="grid">
 <div class="card"><h2>To do</h2><div id="gtodo"></div></div>
 <div class="card"><h2>Cook what's ripe</h2><div id="gcook"></div></div>
 </div>
-<div class="card"><h2>Your yard</h2><div class="mut">Tap a pot to plant or clear it.</div>
-<div id="gpotform" class="form" hidden><b id="potname"></b><label>Crop<select id="pcrop"></select></label><label>Planted on<input type="date" id="pdate"></label><label>Notes<input id="pnotes" placeholder="variety"></label><button id="psave">Plant</button><button id="pclear">Clear pot</button><button id="pclose">Close</button></div>
+<div class="card"><h2>Your yard</h2><div class="mut">Tap a pot to fill or empty it.</div>
 <div id="gyard"></div></div>
 <div class="card"><h2>Log a harvest</h2>
 <div class="form"><label>Crop<select id="hcrop"></select></label><label>Amount<input type="number" id="hqty" value="1" min="0" step="0.25"></label><label>Unit<select id="hunit"></select></label><label>Picked on<input type="date" id="hdate"></label>
@@ -52,6 +137,8 @@ a{color:var(--bar)}button{cursor:pointer}
 <p class="mut" id="gpings"></p>
 <p class="mut">The garden log is kept in the meal-log database, so backups and Restore meal log include it.</p>
 </div>
+<dialog id="potdlg"><h3 id="potname"></h3><div class="mut sm" id="potnow"></div><div class="form"><label>Crop<select id="pcrop"></select></label><label>Planted on<input type="date" id="pdate"></label><label>Notes<input id="pnotes" placeholder="variety"></label></div><div class="res bad" id="poterr"></div><div class="acts"><button id="pclose">Cancel</button><button id="pclear" class="d">Empty pot</button><button id="psave" class="p">Plant</button></div></dialog>
+</main>
 <script>
 const $=id=>document.getElementById(id);let tok="";
 try{tok=localStorage.getItem("mealtok")||""}catch(e){}
@@ -90,14 +177,18 @@ function render(){
 function cropDefaults(){const c=G.crops[$("hcrop").value];if(!c)return;$("hitem").value=c.pantry_name;
  const d=new Date(($("hdate").value||G.today)+"T12:00:00");d.setDate(d.getDate()+c.shelf_days);$("hexp").value=d.toISOString().slice(0,10)}
 $("gyard").onclick=e=>{const b=e.target.closest("button");if(!b)return;pot=b.dataset.slot;
- const s=G.zones.flatMap(z=>z.slots).find(x=>x.id===pot);$("potname").textContent=pot+" ("+s.container+")";
- const guess=Object.keys(G.crops).find(n=>n.includes(s.suits.split(" or ")[0]));
- $("pcrop").value=s.planted?s.planted.crop:guess;$("pdate").value=G.today;$("pnotes").value=s.planted?s.planted.notes:"";
- $("gpotform").hidden=false;$("gpotform").scrollIntoView({block:"nearest"})};
-const act=async(path,body,msg)=>{try{const r=await post(path,body);await loadGarden();if(r.warning)$("gmsg").textContent=r.warning;$("gpotform").hidden=true}catch(e){$(msg||"gmsg").textContent=e.message}};
-$("psave").onclick=()=>act("/api/garden/plant",{slot:pot,crop:$("pcrop").value,on:$("pdate").value,notes:$("pnotes").value});
-$("pclear").onclick=()=>act("/api/garden/clear",{slot:pot});
-$("pclose").onclick=()=>$("gpotform").hidden=true;
+ const s=G.zones.flatMap(z=>z.slots).find(x=>x.id===pot),p=s.planted;$("potname").textContent=pot+" ("+s.container+")";
+ $("potnow").textContent=p?`Holds ${p.crop}, planted ${md(p.planted_on)}.`:`Empty. Suited to ${s.suits}.`;
+ $("pcrop").value=p?p.crop:Object.keys(G.crops).find(n=>n.includes(s.suits.split(" or ")[0]));
+ $("pdate").value=p?p.planted_on:G.today;$("pnotes").value=p?p.notes:"";$("psave").textContent=p?"Replace":"Plant";
+ $("pclear").hidden=!p;$("poterr").textContent="";$("potdlg").showModal()};
+const act=async(path,body,msg)=>{try{const r=await post(path,body);await loadGarden();if(r.warning)$("gmsg").textContent=r.warning;$("potdlg").close()}catch(e){$(msg||"gmsg").textContent=e.message}};
+$("psave").onclick=()=>act("/api/garden/plant",{slot:pot,crop:$("pcrop").value,on:$("pdate").value,notes:$("pnotes").value},"poterr");
+$("pclear").onclick=()=>act("/api/garden/clear",{slot:pot},"poterr");
+$("pclose").onclick=()=>$("potdlg").close();
+$("sync").onclick=async()=>{const b=$("sync");b.disabled=true;b.textContent="Syncing...";
+ try{const r=await post("/api/sync",{});$("gmsg").textContent=r.ok?"Synced "+r.dates+" dates":"Sync errors: "+r.errors.join("; ")}catch(e){$("gmsg").textContent=e.message}
+ b.disabled=false;b.textContent="Sync from Paprika"};
 const harvest=()=>({crop:$("hcrop").value,qty:$("hqty").value,unit:$("hunit").value,on:$("hdate").value,item:$("hitem").value,expires:$("hexp").value});
 const reset=()=>{$("hsave").disabled=true;$("hmsg").textContent="";$("hpfields").hidden=!$("hpantry").checked};
 ["hcrop","hdate"].forEach(id=>$(id).addEventListener("change",cropDefaults));
