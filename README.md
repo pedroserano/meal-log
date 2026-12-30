@@ -72,7 +72,7 @@ Every restore point has buttons:
 - **Paprika file**: downloads a `.paprikarecipes` file; in the Paprika app use File > Import. Recipes only.
 - **Everything (zip)**: recipes, photos, meal plans, groceries, pantry and lists as plain JSON, plus the meal-log
   database. Readable without this app; the way to re-create anything the import file cannot hold.
-- **Restore meal log**: puts the meal history in this app back to that point. The current history is first saved to
+- **Reset app history to this**: puts the meal history in this app back to that point. The current history is first saved to
   `pre-restore/` (last 5 kept). This never writes to Paprika.
 - **Check**: re-reads every stored file and verifies its checksum. **Delete**: removes that point (files used by
   other points stay; the page shows how much space it frees). The same actions exist as API calls:
@@ -97,16 +97,48 @@ Turn it off with `BACKUP_ENABLED=0`.
 - Link priority at seed time (only if the optional files are present): `overrides.tsv` > `nolink.txt` > lookup CSV.
 - Tests: `python3 -m unittest discover -s tests` (no network).
 
+## Restore to Paprika (write-back)
+Each restore point has a **Restore to Paprika** button. It first reads what Paprika has now and shows, per list
+(recipes with photos, meal plan, groceries, pantry, categories, menus and so on), how many items are missing, with a
+checkbox for each. Only ticked lists are written. It is **add-only**: items that already exist are never changed and
+nothing is ever deleted; items you deleted in Paprika come back only if you tick that option. Nothing is sent until you
+confirm the exact number. Per list it writes one item, re-reads Paprika, and continues only if the item really
+appeared; a list that does not work is skipped and reported. One request at a time, in the background with progress.
+The page's backup card has a **Stop** button (`POST /api/backup/cancel`): the run stops after the current request, keeps everything downloaded and the next run continues; a stopped run creates no restore point and is not shown as a failure.
+API: `GET/POST /api/backups/<id>/restore-paprika?only=a,b&confirm=N&include_deleted=0|1`, `GET /api/restore/status`.
+
+**Unverified:** the write routes. Recipes use POST `/api/v1/sync/recipe/<uid>/` (two community sources). Meals use
+POST `/api/v1/sync/meals/` (one comment). Every other list uses the same bulk form as a guess. Whether Paprika accepts
+`photo_data` on recipe writes is also unknown. Tested only against a fake server; try it first with a single
+list (for example Categories) and look in the Paprika app.
+
+## Our kitchen (live stats)
+The page has an "Our kitchen" section ported from the hand-made Our Kitchen dashboard: dinner nights and distinct
+dishes, the regulars, weekly rhythm, seasons, year by year, main ingredient by year, long-awaited comebacks,
+favourites that went quiet, new favourites and the biggest spreads. It is computed from the database on every load
+(`GET /api/insights`), so it changes as each sync adds meals. Dish names link to the recipe (`paprika3://recipes/<uid>`)
+wherever the meal carries a recipe link, or, failing that, when the dish name exactly matches one current recipe title in the backup (ignoring case, spacing and curly quotes; if several recipes share a title the best one wins: not in the trash, then highest rated, then with a photo, then newest). To see why a dish is unlinked: `docker exec <container> python -m app.links` for an overview, or `... python -m app.links "Dish name"` for one dish: it shows the recipe ids stored on its meal rows, whether Paprika's own meal list (in the newest restore point) carries a recipe_uid for it, and which backed-up recipes match (read-only; prints titles and recipe ids). A card at the bottom lists every dish still unlinked in a scrolling box, each with a **Link** button and an **×** that hides it as "not a recipe" (kept in the `dish_ignored` table; hidden dishes are not counted against the linked percentage and can be restored from the "dismissed" list under the card; `POST /api/ignore {dish, ignore}`). Link: search your recipes (punctuation ignored, partial matches offered when there is no exact one), pick one, and every entry with that dish name is linked. Manual links are stored in the `dish_links` table, survive syncs (re-applied after every pull) and are used by the dashboard and the day entries. `POST /api/links {dish, uid}`, `GET /api/recipes?q=`. The page is organised like the Our Kitchen dashboard, with extras that it lacks (streak, recently made, new this month, meals per week, cuisines, other slots) under "Lately" and after the plate section. Dishes are rows whose kind is not `note` or `drink`; themes come from the stored tags.
+
+## Photos are not backed up
+The backup stores recipes and lists, not photo files. Paprika's `photo_url` field is not a reliable source (many of those
+addresses are the original website's and have gone dead), and no documented route serves the photos Paprika itself stores.
+Photo downloading is switched off by default (`BACKUP_PHOTOS=1` turns the old behaviour back on); the recipe JSON, including
+its photo fields, is still saved, and recipes exported as `.paprikarecipes` therefore have no pictures.
+
+## Failure banner, stats, search
+The page shows a red, dismissible banner when the last sync or backup failed (it returns for a new failure). Stats now
+include streaks, busiest weekdays and dishes you have not made lately; `GET /api/search?q=` finds a dish.
+
 ## Verified / not verified
 **Verified (Python tests + a local smoke run):** text builder, slot mapping, per-date upsert, seed joins, endpoints and
 auth, gzip/plain/`{"result":[...]}` handling against a *local fake* Paprika server, sequential calls, no credential in
 error output, schedule math, dashboard has no external URLs.
 
+**Verified by the owner on the real setup:** a live backup runs ("Back up now"), the exported `.paprikarecipes`
+file imports into the Paprika app, the page works, and the Day One Shortcut creates entries with tags.
+
 **Not verified:**
-- **Backup against the live Paprika API.** The recipe list and recipe endpoints, the photo field names and the
-  `.paprikarecipes` import format are taken from other projects' descriptions and tested only against a fake
-  server. Run one backup, then `verify`, and try importing a small `.paprikarecipes` into the Paprika app before
-  trusting it for a real restore.
+- **Backup photo field names** against the live API (recipes and import were confirmed to work; photos not inspected).
 - **The Docker image was never built** and compose was never run (no Docker here).
 - **The live Paprika API was never called.** No credentials existed in this session, so the login/meals response shapes,
   the type mapping 0-3, and the date format are still unconfirmed assumptions. First real `POST /api/sync` is the test.
@@ -122,15 +154,18 @@ error output, schedule math, dashboard has no external URLs.
   checksum verification, both exports, meal-log database restore with safety copy, and migration from the first
   layout are covered by tests against a fake Paprika server. The Backups section of the page was written but only
   its JavaScript-free server side is tested; click through it once (Back up now, Check, download, Delete).
-- **Restoring into Paprika itself is not automatic.** The `.paprikarecipes` import file is built from the documented
-  community format and has not been imported into the real app; meal plans, groceries and pantry have no import path
+- **Restoring into Paprika itself is not automatic.** The `.paprikarecipes` import file imports into the real app (confirmed); meal plans, groceries and pantry have no import path
   and exist only in the zip. Nothing in this app writes to Paprika's servers.
 
 ## Garden
-The dashboard's **Garden** tab holds the yard's pots and planting log, a planting calendar, the 7-day forecast
+The **Garden** page (`/garden`, linked from the dashboard) holds the yard's pots and planting log, a planting calendar, the 7-day forecast
 (Open-Meteo) with frost and heat warnings, a harvest log, recipes for what's ripe (from the nightly backup, so run
 one first; dishes with mammal meat other than bacon are left out), and Paprika pantry updates with a preview.
 Garden data lives in `meals.db`, so backups and **Restore meal log** include it.
 Optional `.env` settings: `NTFY_URL` (phone pings at 7:00, frost check at 15:00), `GARDEN_LAT`/`GARDEN_LON`,
 `GARDEN_LAST_FROST`/`GARDEN_FIRST_FROST`. Pots and crops are defined in `app/garden.py`.
 Not yet checked against the live services: the pantry read/write and the forecast.
+
+## Sign-in
+The pages sign in by themselves with `API_TOKEN` from your compose file, so anyone who can reach the port can view
+and change everything, including the Paprika pantry and backups. Do not expose it to the internet.

@@ -1,4 +1,4 @@
-"""HTTP layer (stdlib http.server). Everything except GET / needs Bearer API_TOKEN."""
+"""HTTP layer (stdlib http.server). Everything except the two pages (GET /, /garden) needs Bearer API_TOKEN."""
 from __future__ import annotations
 
 import hmac
@@ -12,12 +12,99 @@ from urllib.parse import parse_qs, urlparse
 from zoneinfo import ZoneInfo
 
 from . import backup as bkmod
+from . import restore as restmod
 from .daytext import build_entry
 from .paprika import PaprikaError
+from .store import clean_uid, link_key
 
 DASH = (Path(__file__).parent / "dashboard.html").read_bytes()
-BK_RE = re.compile(r"^/api/backups/([^/]+)(?:/(export|verify|restore-db))?/?$")
+GARDEN = (Path(__file__).parent / "garden.html").read_bytes()
+
+
+def signed_in(page: bytes, token: str) -> bytes:
+    """The page with the server's token stored before its scripts run, so nobody has to type it.
+    Anyone who can reach the port can therefore use everything: keep it off the public internet."""
+    js = json.dumps(token).replace("<", "\\u003c")
+    return page.replace(b"<head>", f'<head><script>try{{localStorage.setItem("mealtok",{js})}}catch(e){{}}</script>'.encode(), 1)
+BK_RE = re.compile(r"^/api/backups/([^/]+)(?:/(export|verify|restore-db|restore-paprika))?/?$")
 DAY_RE = re.compile(r"^/api/day(?:/(\d{4}-\d{2}-\d{2}))?/?$")
+
+
+_NAMES = {}
+
+
+def recipe_names(backup) -> dict:
+    """link_key(recipe title) -> uid, from the backup's saved recipes (current ones only). When several
+    recipes share a title the best one wins: not in the trash, then rated highest, then with a photo,
+    then newest. Cached until state.json changes."""
+    if backup is None:
+        return {}
+    p = Path(backup.root) / "state.json"
+    try:
+        stamp = p.stat().st_mtime_ns
+    except OSError:
+        return {}
+    if _NAMES.get("stamp") != stamp:
+        groups = {}
+        for uid, r in (bkmod._read_state(backup.root).get("recipes") or {}).items():
+            n = link_key(r.get("name") or "")
+            if n and r.get("remote", True):
+                groups.setdefault(n, []).append((uid, r))
+        out = {}
+        for n, g in groups.items():
+            if len(g) == 1:
+                out[n] = g[0][0]
+                continue
+
+            def rank(item):
+                uid, r = item
+                try:
+                    rec = json.loads(bkmod.read_object(backup.root, r["obj"]))
+                except (bkmod.NotFound, ValueError, KeyError):
+                    rec = {}
+                return (not rec.get("in_trash"), rec.get("rating") or 0, bool(r.get("photo_obj")),
+                        str(rec.get("created") or ""), uid)
+            out[n] = max(g, key=rank)[0]
+        _NAMES.update(stamp=stamp, map=out)
+    return _NAMES["map"]
+
+
+def _skey(name: str) -> str:
+    """Looser than link_key, for searching: punctuation (apostrophes, quotes, slashes) is ignored."""
+    return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", "", link_key(name))).strip()
+
+
+def recipe_search(backup, q: str, limit: int = 20) -> list:
+    """Recipes in the backup matching q (current recipes only), best first: titles containing every word,
+    else the closest titles that share at least half the words."""
+    import difflib
+    qk = _skey(q)
+    words = qk.split(" ") if qk else []
+    if not words or backup is None:
+        return []
+    cands = []
+    for uid, r in (bkmod._read_state(backup.root).get("recipes") or {}).items():
+        t = _skey(r.get("name") or "")
+        if r.get("remote", True) and t:
+            cands.append((t, r.get("name"), uid))
+    full = [(0 if t == qk else 1, len(t), n, u) for t, n, u in cands if all(w in t for w in words)]
+    if full:
+        full.sort()
+        return [{"uid": u, "name": n} for _, _, n, u in full[:limit]]
+    part = []
+    for t, n, u in cands:
+        share = sum(1 for w in words if w in t) / len(words)
+        if share >= 0.5:
+            part.append((-(share + difflib.SequenceMatcher(None, qk, t).ratio()), n, u))
+    part.sort()
+    return [{"uid": u, "name": n} for _, n, u in part[:limit]]
+
+
+def fill_uids(items, names, key="name"):
+    for it in items or []:
+        if isinstance(it, dict) and key in it:
+            it["uid"] = clean_uid(it.get("uid")) or names.get(link_key(it[key] or ""))
+    return items
 
 
 def make_server(host, port, store, api_token, sync_fn, tz="America/New_York", backup=None, garden=None):
@@ -46,7 +133,9 @@ def make_server(host, port, store, api_token, sync_fn, tz="America/New_York", ba
         def do_GET(self):
             path = urlparse(self.path).path
             if path == "/":
-                return self._send(200, raw=DASH, ctype="text/html")
+                return self._send(200, raw=signed_in(DASH, api_token), ctype="text/html")
+            if path == "/garden":
+                return self._send(200, raw=signed_in(GARDEN, api_token), ctype="text/html")
             if not self._authed():
                 return
             m = DAY_RE.match(path)
@@ -62,13 +151,28 @@ def make_server(host, port, store, api_token, sync_fn, tz="America/New_York", ba
                 return self._send(200, build_entry(d, meals, tz))
             if path in ("/api/garden", "/api/garden/pantry"):
                 return self._garden(path, {})
+            if path == "/api/recipes":
+                return self._send(200, {"recipes": recipe_search(backup, parse_qs(urlparse(self.path).query).get("q", [""])[0])})
+            if path == "/api/insights":
+                return self._send(200, store.insights({**recipe_names(backup), **store.links()}))
+            if path == "/api/search":
+                res = store.search(parse_qs(urlparse(self.path).query).get("q", [""])[0])
+                fill_uids(res.get("dishes"), {**recipe_names(backup), **store.links()})
+                return self._send(200, res)
             if path == "/api/stats":
-                return self._send(200, store.stats())
+                st, nmap = store.stats(), {**recipe_names(backup), **store.links()}
+                for k in ("top_dishes", "lapsed", "recent", "new_dishes"):
+                    fill_uids(st.get(k), nmap)
+                return self._send(200, st)
+            if path == "/api/restore/status":
+                return self._send(200, restmod.status())
             if path == "/api/backup/status":
                 if backup is None:
                     return self._send(404, {"error": "backup is turned off"})
                 return self._send(200, backup.status())
             m = BK_RE.match(path)
+            if m and m.group(2) == "restore-paprika":
+                return self._restore_paprika(m.group(1), False)
             if m and m.group(2) in ("export", "verify"):
                 if backup is None:
                     return self._send(404, {"error": "backup is turned off"})
@@ -111,6 +215,25 @@ def make_server(host, port, store, api_token, sync_fn, tz="America/New_York", ba
                 return self._send(502, {"error": str(e)})
             except OSError as e:
                 return self._send(502, {"error": f"network error ({type(e).__name__})"})
+
+        def _restore_paprika(self, bid, apply):
+            if backup is None:
+                return self._send(404, {"error": "backup is turned off"})
+            q = parse_qs(urlparse(self.path).query)
+            inc = q.get("include_deleted", ["0"])[0] == "1"
+            only = None
+            if "only" in q:
+                only = {x for x in q["only"][0].split(",") if x in restmod.ORDER}
+            try:
+                if apply:
+                    conf = int(q["confirm"][0]) if "confirm" in q else None
+                    res = restmod.start(backup, bid, conf, inc, only, after=lambda: sync_fn(force=True))
+                    return self._send(202, res)
+                return self._send(200, restmod.preview(backup, bid, inc, only))
+            except bkmod.NotFound as e:
+                return self._send(404, {"error": str(e)})
+            except (RuntimeError, ValueError) as e:
+                return self._send(409, {"error": str(e)})
 
         def _export(self, bid, fmt):
             if fmt not in ("paprika", "zip"):
@@ -160,6 +283,39 @@ def make_server(host, port, store, api_token, sync_fn, tz="America/New_York", ba
                 except ValueError:
                     return self._send(400, {"error": "expected a small JSON object"})
                 return self._garden(path, body)
+            if path == "/api/ignore":
+                if not self._authed():
+                    return
+                try:
+                    n = int(self.headers.get("Content-Length") or 0)
+                    body = json.loads(self.rfile.read(min(n, 4096)) or b"{}")
+                    dish, flag = str(body.get("dish") or "").strip()[:200], body.get("ignore", True) is not False
+                    if not dish:
+                        raise ValueError
+                except (ValueError, TypeError):
+                    return self._send(400, {"error": "send JSON {dish, ignore}"})
+                return self._send(200, {"dish": dish, "ignored": flag, "changed": store.set_ignored(dish, flag)})
+            if path == "/api/links":
+                if not self._authed():
+                    return
+                try:
+                    n = int(self.headers.get("Content-Length") or 0)
+                    body = json.loads(self.rfile.read(min(n, 4096)) or b"{}")
+                    dish, uid = str(body.get("dish") or "").strip()[:200], str(body.get("uid") or "")
+                except (ValueError, TypeError):
+                    return self._send(400, {"error": "send JSON {dish, uid}"})
+                known = (bkmod._read_state(backup.root).get("recipes") or {}) if backup is not None else {}
+                if not dish or uid not in known:
+                    return self._send(400, {"error": "unknown dish or recipe"})
+                return self._send(200, {"linked": True, "rows_updated": store.set_link(dish, uid)})
+            if path == "/api/backup/cancel":
+                if not self._authed():
+                    return
+                if backup is None:
+                    return self._send(404, {"error": "backup is turned off"})
+                if backup.cancel():
+                    return self._send(200, {"stopping": True})
+                return self._send(409, {"error": "no backup is running"})
             if path == "/api/backup":
                 if not self._authed():
                     return
@@ -170,6 +326,10 @@ def make_server(host, port, store, api_token, sync_fn, tz="America/New_York", ba
                                   {"started": started, "running": True} if started
                                   else {"started": False, "errors": ["a backup is already running"]})
             m = BK_RE.match(path)
+            if m and m.group(2) == "restore-paprika":
+                if not self._authed():
+                    return
+                return self._restore_paprika(m.group(1), True)
             if m and m.group(2) == "restore-db":
                 if not self._authed():
                     return

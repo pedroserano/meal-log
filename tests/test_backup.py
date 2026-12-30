@@ -22,6 +22,8 @@ class Fake(BaseHTTPRequestHandler):
         st = Fake.state; st["active"] += 1; st["max_active"] = max(st["max_active"], st["active"])
         st["calls"].append(self.path); st["auth"].append(self.headers.get("Authorization", ""))
         try:
+            if self.path == "/slow":
+                time.sleep(1.0); return self._send(200, b"{}")
             if self.path.startswith("/photo/"):
                 return self._send(200, PHOTO, "image/jpeg")
             if st["fail_status"].get(self.path):
@@ -59,7 +61,7 @@ class BackupTests(unittest.TestCase):
                                       "status": {"recipes": 1, "photos": 1, "categories": 1, "meals": 1, "menus": 1}}}
         self.dir = Path(tempfile.mkdtemp())
         self.sleeps = []
-        self.b = bk.Backup(self.dir, "me@example.com", "s3cret-pw", self.base, pause=0.5, sleep=self.sleeps.append)
+        self.b = bk.Backup(self.dir, "me@example.com", "s3cret-pw", self.base, pause=0.5, sleep=self.sleeps.append, photos=True)
     def tearDown(self): self.srv.shutdown(); self.srv.server_close()
 
     def latest(self): return bk.load_manifest(self.dir, bk.manifest_ids(self.dir)[0])
@@ -68,6 +70,116 @@ class BackupTests(unittest.TestCase):
     def bump(self, *keys):
         for k in keys: Fake.state["collections"]["status"][k] += 1
     def called(self, name): return [c for c in Fake.state["calls"] if c == f"/api/v1/sync/{name}/"]
+
+    def test_photo_catch_up_for_recipes_saved_without_photo(self):
+        self.b.run()
+        sp = self.dir / "state.json"; st = json.loads(sp.read_text())
+        st["recipes"][A].pop("photo_obj"); st["recipes"][A].pop("photo_ext")   # as if saved by older code
+        sp.write_text(json.dumps(st))
+        rep = bk.photo_report(self.dir)
+        self.assertEqual((rep["with_photo_url"], rep["url_but_not_stored"], rep["photo_stored"]), (1, 1, 0))
+        self.assertNotIn("http", json.dumps(rep))                      # counts and hosts only, no URLs
+        r = self.b.run()                                               # counters unchanged, still repaired
+        self.assertTrue(r["ok"], r); self.assertEqual(r["photos_new"], 1)
+        self.assertEqual(bk.read_object(self.dir, self.latest()["recipes"][A]["photo_obj"]), PHOTO)
+        self.assertEqual(bk.photo_report(self.dir)["url_but_not_stored"], 0)
+        v = bk.verify(self.dir); self.assertEqual(v["warnings"], [])
+
+    def test_https_probe_is_remembered_per_host_and_short(self):
+        calls, timeouts = [], []
+        class Resp:
+            headers = {"Content-Type": "image/jpeg"}
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self, n=-1): return PHOTO
+        def fake(u, timeout=None):
+            calls.append(u); timeouts.append(timeout)
+            if u.startswith("https://"): raise bk.urllib.error.URLError("timed out")
+            return Resp()
+        real = bk.urllib.request.urlopen; bk.urllib.request.urlopen = fake
+        try:
+            b = bk.Backup(self.dir / "p", "e", "p", "https://www.paprikaapp.com", sleep=lambda s: None)
+            self.assertEqual(b._photo("http://8.8.8.8/a.jpg")[0], PHOTO)
+            self.assertEqual(b._photo("http://8.8.8.8/b.jpg")[0], PHOTO)
+        finally:
+            bk.urllib.request.urlopen = real
+        self.assertEqual(calls, ["https://8.8.8.8/a.jpg", "http://8.8.8.8/a.jpg", "http://8.8.8.8/b.jpg"])  # https tried once per host
+        self.assertEqual(timeouts[0], bk.HTTPS_PROBE_TIMEOUT); self.assertLessEqual(max(timeouts), 30)
+
+    def test_old_failure_marks_are_cleared_once(self):
+        self.b.run()
+        sp = self.dir / "state.json"; st = json.loads(sp.read_text())
+        st["recipes"][A].pop("photo_obj"); st["recipes"][A]["photo_failed_at"] = time.time()
+        st.pop("photo_fix", None)                                            # as saved by the earlier version
+        sp.write_text(json.dumps(st))
+        self.assertEqual(self.b._photo_backlog(json.loads(sp.read_text())), [A])   # mark ignored: photo is retried now
+        r = self.b.run(); self.assertTrue(r["ok"], r); self.assertEqual(r["photos_new"], 1)
+        self.assertEqual(json.loads(sp.read_text())["photo_fix"], 2)
+
+    def test_failed_photo_is_not_retried_every_run(self):
+        Fake.state["list"][0]["hash"] = "h1"
+        self.b.run()
+        sp = self.dir / "state.json"; st = json.loads(sp.read_text())
+        st["recipes"][A].pop("photo_obj"); st["recipes"][A]["photo_failed_at"] = time.time()
+        sp.write_text(json.dumps(st))
+        self.assertEqual(self.b._photo_backlog(json.loads(sp.read_text())), [])
+        v = bk.verify(self.dir, self.latest()["id"])                  # point still holds its photo: no warning
+        self.assertEqual(v["warnings"], [])
+
+    def test_read_timeout_is_a_retryable_network_error_not_a_crash(self):
+        old = bk.paprika.TIMEOUT; bk.paprika.TIMEOUT = 0.2
+        try:
+            with self.assertRaises(bk.PaprikaNetwork) as cm:
+                bk.paprika._call(urllib.request.Request(self.base + "/slow"), "slow")
+            self.assertIn("TimeoutError", str(cm.exception))
+        finally:
+            bk.paprika.TIMEOUT = old
+
+    def test_photo_urls_http_is_upgraded_then_falls_back_and_private_hosts_are_refused(self):
+        self.assertEqual(bk._photo_urls("https://a.example/x.jpg", False), ["https://a.example/x.jpg"])
+        self.assertEqual(bk._photo_urls("http://a.example/x.jpg", False), ["https://a.example/x.jpg", "http://a.example/x.jpg"])
+        self.assertEqual(bk._photo_urls("http://127.0.0.1:1/x", True), ["http://127.0.0.1:1/x"])   # local test server: as given
+        self.assertEqual(bk._photo_urls("ftp://a.example/x", False), [])
+        for h in ("127.0.0.1", "10.1.2.3", "192.168.7.80", "169.254.1.1", "localhost", ""):
+            self.assertFalse(bk._public_host(h), h)
+        self.assertTrue(bk._public_host("8.8.8.8"))
+        b = bk.Backup(self.dir / "x", "e", "p", "https://www.paprikaapp.com", sleep=lambda s: None)
+        with self.assertRaises(bk.PaprikaError) as cm: b._photo("http://192.168.7.80/p.jpg")
+        self.assertIn("not a public address", str(cm.exception))
+        with self.assertRaises(bk.PaprikaError) as cm: b._photo("file:///etc/passwd")
+        self.assertIn("unsupported scheme", str(cm.exception))
+
+    def test_photos_are_off_by_default_no_photo_requests_no_refetch_no_noise(self):
+        b = bk.Backup(self.dir / "off", "e", "p", self.base, sleep=lambda s: None)          # default: photos not backed up
+        self.assertFalse(b.photos); self.assertFalse(b.status()["photos_enabled"])
+        r = b.run(); self.assertTrue(r["ok"], r)
+        self.assertEqual((r["recipes_total"], r["recipes_new"], r["photos_new"]), (3, 3, 0))
+        self.assertFalse([c for c in Fake.state["calls"] if c.startswith("/photo/")])       # no photo downloads at all
+        self.assertEqual(r["warnings"] and [w for w in r["warnings"] if w.startswith("photo")], [])
+        st = json.loads((self.dir / "off" / "state.json").read_text())
+        self.assertTrue(all("photo_obj" not in e and "photo_failed_at" not in e for e in st["recipes"].values()))
+        self.assertEqual(b._photo_backlog(st), [])                                         # nothing is queued for re-fetch
+        n = len(self.recipe_calls()); self.assertTrue(b.run()["ok"]); self.assertEqual(len(self.recipe_calls()), n)
+        self.assertEqual(bk.verify(self.dir / "off")["warnings"], [])                       # no "photo not saved" noise
+
+    def test_stop_keeps_progress_makes_no_point_and_next_run_continues(self):
+        self.assertFalse(self.b.cancel())                                  # nothing running: nothing to stop
+        n = {"calls": 0}
+        def sleeper(sec):
+            n["calls"] += 1
+            if n["calls"] == 5: self.assertTrue(self.b.cancel())          # press Stop part-way through the recipes
+        self.b.sleep = sleeper
+        r = self.b.run()
+        self.assertFalse(r["ok"]); self.assertTrue(r["cancelled"]); self.assertEqual(r["errors"], [])
+        self.assertIn("stopped by you", r["note"]); self.assertEqual(bk.manifest_ids(self.dir), [])   # no restore point
+        kept = json.loads((self.dir / "state.json").read_text())["recipes"]
+        self.assertTrue(0 < len(kept) < 3, kept.keys())                    # progress was saved
+        self.assertFalse(self.b.status()["running"])
+        self.b.sleep = lambda s: None
+        done = len(self.recipe_calls())
+        r2 = self.b.run(); self.assertTrue(r2["ok"], r2)                   # the next run finishes the job
+        self.assertEqual(len(self.latest()["recipes"]), 3)
+        self.assertEqual(len(self.recipe_calls()) - done, 3 - len(kept))   # and only fetched what was missing
 
     def test_first_run_then_only_changes(self):
         r = self.b.run()

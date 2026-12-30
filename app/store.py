@@ -5,6 +5,7 @@ import collections
 import csv
 import json
 import re
+import unicodedata
 import sqlite3
 import threading
 from contextlib import contextmanager
@@ -22,6 +23,8 @@ CREATE TABLE IF NOT EXISTS meals (
   vegetarian TEXT, as_planned TEXT, raw_type INTEGER, sort_order INTEGER);
 CREATE INDEX IF NOT EXISTS meals_date ON meals(date);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS dish_ignored (dish_key TEXT PRIMARY KEY, dish TEXT, at TEXT);
+CREATE TABLE IF NOT EXISTS dish_links (dish_key TEXT PRIMARY KEY, dish TEXT, recipe_uid TEXT NOT NULL, at TEXT);
 CREATE TABLE IF NOT EXISTS sync_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, ok INTEGER, summary TEXT);
 CREATE TABLE IF NOT EXISTS garden_plantings (
@@ -33,6 +36,24 @@ CREATE TABLE IF NOT EXISTS garden_harvests (
 """
 _lock = threading.RLock()
 UID_RE = re.compile(r"([0-9A-Fa-f]{8}-[0-9A-Fa-f-]{27,})")
+
+
+def link_key(name: str) -> str:
+    """Key for matching a dish to a recipe title: ignores case, spacing, non-breaking spaces and curly quotes."""
+    s = unicodedata.normalize("NFKC", name or "")
+    for a, b in (("\u2018", "'"), ("\u2019", "'"), ("\u201c", '"'), ("\u201d", '"')):
+        s = s.replace(a, b)
+    return re.sub(r"\s+", " ", s).strip().casefold()
+
+
+# Paprika recipe ids are a UUID, optionally followed by a suffix the apps add, e.g. "...-613-0000004574939199".
+_UUID = re.compile(r"[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?:-[0-9A-Fa-f]+)*")
+
+
+def clean_uid(s):
+    """The recipe id inside whatever was stored (a bare uid, a URL, stray characters), or None."""
+    m = _UUID.search(s or "") if isinstance(s, str) else None
+    return m.group(0) if m else None
 
 
 def norm(name: str) -> str:
@@ -216,10 +237,130 @@ class Store:
                 "total": tot[0], "first_date": tot[1], "last_date": tot[2],
                 "by_month": q("SELECT substr(date,1,7) AS month, COUNT(*) AS count FROM meals GROUP BY month ORDER BY month"),
                 "by_slot": by("slot"), "by_protein": by("protein"), "by_cuisine": by("cuisine"),
-                "top_dishes": q("SELECT dish AS name, COUNT(*) AS count FROM meals GROUP BY lower(dish) "
+                "top_dishes": q("SELECT dish AS name, COUNT(*) AS count, MAX(recipe_uid) AS uid FROM meals GROUP BY lower(dish) "
                                 "ORDER BY count DESC, name LIMIT 25"),
                 "last_sync": self.last_sync(),
+                **self._extra_stats(c),
             }
+
+    @staticmethod
+    def _extra_stats(c) -> dict:
+        from datetime import date, timedelta
+        days = sorted({date.fromisoformat(r[0]) for r in c.execute(
+            "SELECT DISTINCT date FROM meals WHERE date<=?", (date.today().isoformat(),))})  # planned future days do not count
+        longest = run = best_end = 0
+        prev = None
+        for d in days:
+            run = run + 1 if prev and d - prev == timedelta(days=1) else 1
+            if run > longest:
+                longest, best_end = run, d
+            prev = d
+        cur = 0
+        if days and (date.today() - days[-1]).days <= 1:
+            cur, prev = 1, days[-1]
+            for d in reversed(days[:-1]):
+                if prev - d != timedelta(days=1):
+                    break
+                cur, prev = cur + 1, d
+        wk = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        by_wd = [{"name": wk[i], "count": 0} for i in range(7)]
+        for r in c.execute("SELECT date, COUNT(*) FROM meals GROUP BY date"):
+            by_wd[date.fromisoformat(r[0]).weekday()]["count"] += r[1]
+        cutoff = (date.today() - timedelta(days=90)).isoformat()
+        lapsed = [dict(name=r[0], count=r[1], last=r[2], uid=r[3]) for r in c.execute(
+            "SELECT dish, COUNT(*) n, MAX(date) l, MAX(recipe_uid) FROM meals GROUP BY lower(dish) "
+            "HAVING n>=3 AND l<? ORDER BY n DESC, l LIMIT 15", (cutoff,))]
+        today = date.today()
+        recent = [dict(date=r[0], slot=r[1], name=r[2], uid=r[3]) for r in c.execute(
+            "SELECT date, slot, dish, recipe_uid FROM meals WHERE date<=? ORDER BY date DESC, id DESC LIMIT 12",
+            (today.isoformat(),))]
+        tot, uniq = c.execute("SELECT COUNT(*), COUNT(DISTINCT lower(dish)) FROM meals").fetchone()
+        c30 = (today - timedelta(days=30)).isoformat()
+        fresh = [dict(name=r[0], first=r[1], uid=r[2]) for r in c.execute(
+            "SELECT dish, MIN(date) f, MAX(recipe_uid) FROM meals GROUP BY lower(dish) "
+            "HAVING f>=? AND f<=? ORDER BY f DESC LIMIT 10", (c30, today.isoformat()))]
+        wk = []
+        for i in range(11, -1, -1):  # last 12 weeks, oldest first, weeks end today
+            end = today - timedelta(days=7 * i)
+            n = c.execute("SELECT COUNT(*) FROM meals WHERE date>? AND date<=?",
+                          ((end - timedelta(days=7)).isoformat(), end.isoformat())).fetchone()[0]
+            wk.append({"week": end.isoformat(), "count": n})
+        veg = c.execute("SELECT SUM(vegetarian='yes'), COUNT(NULLIF(vegetarian,'')) FROM meals").fetchone()
+        return {"days_logged": len(days), "streak": {"current": cur, "longest": longest,
+                "longest_ended": best_end.isoformat() if best_end else None},
+                "by_weekday": by_wd, "lapsed": lapsed, "recent": recent, "new_dishes": fresh, "weekly": wk,
+                "unique_dishes": uniq, "repeat_pct": round(100 * (tot - uniq) / tot) if tot else 0,
+                "avg_per_week": round(sum(w["count"] for w in wk) / 12, 1),
+                "vegetarian_pct": round(100 * (veg[0] or 0) / veg[1]) if veg[1] else None,
+                "by_year": [dict(name=r[0], count=r[1]) for r in c.execute(
+                    "SELECT substr(date,1,4), COUNT(*) FROM meals GROUP BY 1 ORDER BY 1 DESC")]}
+
+    # ---- manual dish -> recipe links (kept across syncs and restores of the history)
+    def links(self) -> dict:
+        with self.conn() as c:
+            return {r[0]: r[1] for r in c.execute("SELECT dish_key, recipe_uid FROM dish_links")}
+
+    def set_link(self, dish: str, uid: str) -> int:
+        key = link_key(dish)
+        if not key:
+            raise ValueError("empty dish name")
+        with self.conn() as c:
+            c.execute("INSERT INTO dish_links(dish_key,dish,recipe_uid,at) VALUES(?,?,?,?) "
+                      "ON CONFLICT(dish_key) DO UPDATE SET recipe_uid=excluded.recipe_uid, dish=excluded.dish, at=excluded.at",
+                      (key, dish.strip(), uid, datetime.now(timezone.utc).isoformat(timespec="seconds")))
+        return self.apply_links()
+
+    def remove_link(self, dish: str) -> bool:
+        with self.conn() as c:
+            return c.execute("DELETE FROM dish_links WHERE dish_key=?", (link_key(dish),)).rowcount > 0
+
+    def set_ignored(self, dish: str, flag: bool = True) -> bool:
+        """Mark a dish as 'not a recipe' (hidden from the Not linked list) or undo that."""
+        key = link_key(dish)
+        if not key:
+            raise ValueError("empty dish name")
+        with self.conn() as c:
+            if flag:
+                c.execute("INSERT OR REPLACE INTO dish_ignored(dish_key,dish,at) VALUES(?,?,?)",
+                          (key, dish.strip(), datetime.now(timezone.utc).isoformat(timespec="seconds")))
+                return True
+            return c.execute("DELETE FROM dish_ignored WHERE dish_key=?", (key,)).rowcount > 0
+
+    def apply_links(self) -> int:
+        """Give every meal row that has no recipe link the manual link for its dish name. Returns rows changed."""
+        links = self.links()
+        if not links:
+            return 0
+        n = 0
+        with self.conn() as c:
+            for rid, dish in c.execute("SELECT id, dish FROM meals WHERE recipe_uid IS NULL").fetchall():
+                uid = links.get(link_key(dish))
+                if uid:
+                    c.execute("UPDATE meals SET recipe_uid=? WHERE id=?", (uid, rid))
+                    n += 1
+        return n
+
+    def insights(self, names=None) -> dict:
+        from . import insights
+        with self.conn() as c:
+            ignored = {r[0] for r in c.execute("SELECT dish_key FROM dish_ignored")}
+            return insights.compute(c, names, ignored)
+
+    def search(self, q: str, limit: int = 60) -> dict:
+        q = (q or "").strip()[:80]
+        if not q:
+            return {"q": q, "total": 0, "dishes": []}
+        like = "%" + q.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        with self.conn() as c:
+            rows = [dict(r) for r in c.execute(
+                "SELECT dish AS name, COUNT(*) AS count, MIN(date) AS first, MAX(date) AS last, "
+                "MAX(slot) AS slot, MAX(recipe_uid) AS uid FROM meals WHERE lower(dish) LIKE ? ESCAPE '\\' "
+                "GROUP BY lower(dish) ORDER BY last DESC LIMIT ?", (like, limit))]
+            total = c.execute("SELECT COUNT(*) FROM meals WHERE lower(dish) LIKE ? ESCAPE '\\'", (like,)).fetchone()[0]
+            for r in rows:
+                r["dates"] = [x[0] for x in c.execute(
+                    "SELECT date FROM meals WHERE lower(dish)=lower(?) ORDER BY date DESC LIMIT 5", (r["name"],))]
+        return {"q": q, "total": total, "dishes": rows}
 
 
 # ---- seeding -------------------------------------------------------------

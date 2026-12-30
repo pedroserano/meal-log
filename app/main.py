@@ -58,7 +58,8 @@ def main():
         backup = Backup(backup_dir, email, pw,
                         pause=float(os.environ.get("BACKUP_PAUSE", "1.0")),
                         keep=int(os.environ.get("BACKUP_KEEP", "30")),
-                        db_snapshot=store.snapshot_bytes, db_restore=store.restore_bytes)
+                        db_snapshot=store.snapshot_bytes, db_restore=store.restore_bytes,
+                        photos=os.environ.get("BACKUP_PHOTOS", "0") == "1")
         threading.Thread(target=scheduler, args=(backup.run, BACKUP_AT, "backup"), daemon=True).start()
     garden = gardening.from_env(store, backup_dir, email, pw, os.environ.get("TZ", "America/New_York"))
     if garden.ntfy_url:
