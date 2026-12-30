@@ -245,7 +245,7 @@ class Gardening:
         return {"today": today.isoformat(), "alerts": self.alerts(fc), "forecast": fc, "todo": self.todo(),
                 "zones": zones, "plan": plan, "ripe": ripe, "recipes": self.suggestions(ripe),
                 "recipe_count": len(self.recipes()), "harvests": self.harvests(), "units": list(UNITS),
-                "crops": {n: {"shelf_days": h[1], "pantry_name": h[2]} for n, h in garden.HARVEST.items()},
+                "crops": {n: {"days": h[0], "shelf_days": h[1], "pantry_name": h[2]} for n, h in garden.HARVEST.items()},
                 "pings": bool(self.ntfy_url)}
 
     # ---- Paprika pantry ------------------------------------------------------

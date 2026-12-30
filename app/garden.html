@@ -96,20 +96,46 @@ label.ck{display:flex;gap:8px;align-items:center;font-size:14px;margin:8px 0}lab
 @media(max-width:520px){main{padding:0 12px 56px}header.top{position:static;margin:0 -12px 12px;padding:8px 12px}.tile b{font-size:19px}.acts button{flex:1 1 auto}}
 [hidden]{display:none!important}
 nav a[aria-current=page]{background:var(--acc-soft);color:var(--acc);font-weight:600}
-a{color:var(--acc)}
-#garden>.card,#garden>.grid{margin-top:12px;margin-bottom:0}.card h2{margin-bottom:8px}
-input{width:auto}select{font:inherit;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--fg);max-width:100%}
-.alert{border:1px solid #c8901c;border-radius:12px;padding:10px 12px;margin-top:12px}
-.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:12px}
-.pots{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin:6px 0 14px}
-.pots button{font-size:12px;text-align:left;padding:7px 9px;line-height:1.35;border-style:dashed;overflow:hidden}
-.pots button .mut{display:block}
-.pots button.full{border-style:solid;border-color:var(--acc);background:var(--acc);color:var(--acc-fg)}
-.pots button.full .mut{color:inherit;opacity:.85}
-.form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.form label{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:2px}
-.form label.chk{flex-direction:row;align-items:center}.form input[type=number]{width:90px}
-#potdlg .form{display:grid;margin:10px 0 14px}#potdlg .form>*{width:100%}
-table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+input{width:auto}
+.alert{background:var(--bad-soft);border:1px solid #c8901c;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center;font-size:12px;margin-bottom:10px}
+.week>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 0}.week span{display:block;font-size:20px}.week .lo{font-size:11px;display:inline}
+.basket{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.yard{display:grid;grid-template-columns:3fr 2fr;gap:8px;background:#b9a77f;border-radius:18px;padding:10px}
+.compass{grid-column:1/-1;text-align:center;font-size:12px;font-weight:650;color:#4a3d22}
+.zone{border-radius:12px;padding:10px;color:#2b2a22}
+.zone h2{margin:0 0 6px}.zone h2 span{font-weight:400;font-size:12px;opacity:.75}
+.zone.pad{background:repeating-linear-gradient(0deg,#0000 0 63px,#0001 63px 65px),repeating-linear-gradient(90deg,#0000 0 63px,#0001 63px 65px),#e9e2d3}
+.zone.east{background:linear-gradient(200deg,#fff9 0 22%,#0000 22%),#f0ddb4}
+.zone.strip,.zone.lightwell{grid-column:1/-1}
+.zone.strip{background:#c5dcb4}
+.zone.lightwell{background:#9fbcae;border-left:10px solid #a9604a;border-right:10px solid #a9604a;margin:0 8%}
+.pots{display:flex;flex-wrap:wrap;gap:2px;justify-content:center}
+button.pot{width:76px;padding:2px;border:0;background:none;color:inherit;font-size:11px;line-height:1.2;display:flex;flex-direction:column;align-items:center;border-radius:12px}
+button.pot:hover,button.pot:focus-visible{background:#fff8}
+button.pot svg{width:64px;height:74px;overflow:visible;transition:transform .15s}button.pot:hover svg{transform:translateY(-3px)}
+svg.bare{opacity:.5}button.pot svg.bare{height:40px}button.pot{justify-content:flex-end}
+button.pot.ripe svg{animation:wiggle 1.6s ease-in-out infinite;transform-origin:50% 95%}
+@keyframes wiggle{0%,70%,100%{rotate:0deg}78%{rotate:-6deg}86%{rotate:5deg}}
+@media(prefers-reduced-motion:reduce){button.pot svg{animation:none!important;transition:none}}
+.meter{display:block;width:44px;height:4px;border-radius:2px;background:#0002;margin-top:2px;overflow:hidden}.meter i{display:block;height:100%;background:#2f6f5e}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:6px}.cards>p{grid-column:1/-1;margin:0}
+.tile2{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;color:var(--fg);text-decoration:none}
+.tile2 .big{margin:0;font-size:30px}
+.cal{display:grid;grid-template-columns:minmax(96px,30%) 1fr;gap:8px;align-items:center;font-size:12px;margin:4px 0}
+.cal>div{position:relative;height:12px;background:var(--acc-soft);border-radius:6px}.cal i{position:absolute;top:0;height:100%;border-radius:6px;background:#c8743c}.cal i.sow{background:var(--acc)}.cal i.in{background:#8b6fc0}
+.cal u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--bad)}
+.cal.head2>div{background:none;display:grid;grid-template-columns:repeat(12,1fr);text-align:center;color:var(--mut)}.cal em{font-style:normal}
+.pothead{display:flex;gap:14px;align-items:center;margin-bottom:12px}#dart svg{width:90px;height:104px;overflow:visible}.pothead h3{margin:0;text-transform:capitalize}
+dialog{width:100%;max-height:92vh}.pothead .prog{width:150px}
+.stepper{display:flex;justify-content:center;gap:10px;align-items:center}.stepper button{width:48px;height:48px;border-radius:50%;font-size:24px;padding:0}.stepper input{width:100px;text-align:center;font-size:24px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}.chips button{border-radius:99px;padding:5px 12px}
+.chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-fg)}
+.chips.crops button{border-radius:14px;width:88px;padding:6px 2px;font-size:12px;line-height:1.2}.chips.crops span{display:block;font-size:24px}
+.form{display:flex;flex-wrap:wrap;gap:8px}.form label{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:2px;flex:1 1 140px}.form input{width:100%}
+button.wide{width:100%;font-size:16px;padding:11px;margin:10px 0 6px}
+.acts.foot{justify-content:flex-end;margin-top:12px}.acts.foot button{flex:0 0 auto}
+@media(max-width:620px){.yard{grid-template-columns:1fr}.zone.lightwell{margin:0 4%}button.pot{width:72px}}
 </style></head><body>
 <main>
 <header class="top" style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between">
@@ -119,93 +145,150 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;b
 </header>
 <div id="garden">
 <div id="galerts"></div>
-<div class="card"><h2>Next 7 days</h2><div class="week" id="gweek"></div></div>
-<div class="grid">
-<div class="card"><h2>To do</h2><div id="gtodo"></div></div>
-<div class="card"><h2>Cook what's ripe</h2><div id="gcook"></div></div>
+<div class="week" id="gweek"></div>
+<div class="basket" id="gbasket"></div>
+<div class="yard" id="gyard"></div>
+<h2 class="sec">To do</h2><div class="cards" id="gtodo"></div>
+<h2 class="sec">Cook what's ripe</h2><div class="cards" id="gcook"></div>
+<h2 class="sec">From the garden in your pantry</h2><div><button id="pload">🫙 Look in the pantry</button> <span class="mut sm" id="pmsg" role="status"></span><div class="cards" id="plist"></div></div>
+<h2 class="sec">Planting calendar</h2><div class="card"><div class="leg"><span><b style="background:var(--acc)"></b>sow</span><span><b style="background:#c8743c"></b>transplant or plant</span><span><b style="background:#8b6fc0"></b>start indoors</span></div><div id="gplan"></div></div>
+<p class="mut sm" id="gpings"></p>
 </div>
-<div class="card"><h2>Your yard</h2><div class="mut">Tap a pot to fill or empty it.</div>
-<div id="gyard"></div></div>
-<div class="card"><h2>Log a harvest</h2>
-<div class="form"><label>Crop<select id="hcrop"></select></label><label>Amount<input type="number" id="hqty" value="1" min="0" step="0.25"></label><label>Unit<select id="hunit"></select></label><label>Picked on<input type="date" id="hdate"></label>
-<label class="chk"><input type="checkbox" id="hpantry" checked> Add to Paprika pantry</label></div>
-<div class="form" id="hpfields" style="margin-top:8px"><label>Pantry item name<input id="hitem"></label><label>Expires<input type="date" id="hexp"></label></div>
-<p><button id="hprev">Preview</button> <button id="hsave" disabled>Save harvest</button> <span class="mut" id="hmsg" role="status"></span></p>
-<div id="htotals"></div></div>
-<div class="card"><h2>Garden items in your pantry</h2><p><button id="pload">Show pantry</button> <span class="mut" id="pmsg" role="status"></span></p><div id="plist"></div></div>
-<div class="card"><h2>Planting plan</h2><div class="mut">Ordered by how often you cooked each crop in the last 12 months. Dates are approximate for DC.</div><div class="scroll" id="gplan"></div></div>
-<p class="mut" id="gpings"></p>
-<p class="mut">The garden log is kept in the meal-log database, so backups and Restore meal log include it.</p>
+<dialog id="potdlg">
+<div class="pothead"><div id="dart"></div><div><h3 id="potname"></h3><div class="mut sm" id="potnow"></div><div class="prog hide" id="dprog"><i></i></div></div></div>
+<div id="dharvest">
+ <div class="stepper"><button id="hless" aria-label="Less">−</button><input type="number" id="hqty" value="1" min="0" step="0.25" aria-label="Amount"><button id="hmore" aria-label="More">+</button></div>
+ <div class="chips" id="hunits"></div>
+ <label class="ck"><input type="checkbox" id="hpantry" checked> Add to Paprika pantry</label>
+ <details><summary>Date, pantry name, expiry</summary><div class="form"><label>Picked on<input type="date" id="hdate"></label><label class="pf">Pantry item name<input id="hitem"></label><label class="pf">Expires<input type="date" id="hexp"></label></div></details>
+ <div class="note" id="hmsg" role="status"></div>
+ <button id="hsave" class="p wide">🧺 Harvest</button>
+ <div id="dhist"></div>
 </div>
-<dialog id="potdlg"><h3 id="potname"></h3><div class="mut sm" id="potnow"></div><div class="form"><label>Crop<select id="pcrop"></select></label><label>Planted on<input type="date" id="pdate"></label><label>Notes<input id="pnotes" placeholder="variety"></label></div><div class="res bad" id="poterr"></div><div class="acts"><button id="pclose">Cancel</button><button id="pclear" class="d">Empty pot</button><button id="psave" class="p">Plant</button></div></dialog>
+<div id="dplant">
+ <div class="chips crops" id="pcrops"></div>
+ <div class="form"><label>Planted on<input type="date" id="pdate"></label><label>Variety or notes<input id="pnotes"></label></div>
+ <button id="psave" class="p wide">🌱 Plant</button>
+</div>
+<div class="res bad" id="poterr"></div>
+<div class="acts foot"><button id="pclear" class="s d">Remove plant</button><button id="pchange" class="s">Change plant</button><button id="pclose" class="s">Close</button></div>
+</dialog>
 </main>
 <script>
 const $=id=>document.getElementById(id);let tok="";
 try{tok=localStorage.getItem("mealtok")||""}catch(e){}
-
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 async function api(path,method){const r=await fetch(path,{method:method||"GET",headers:{Authorization:"Bearer "+tok}});
  const j=await r.json();if(!r.ok&&r.status!=502)throw new Error(j.error||r.status);return j}
-let G=null,pot=null;
 async function post(path,body){const r=await fetch(path,{method:"POST",headers:{Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:JSON.stringify(body)});
  const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
 const md=d=>new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"});
-const opts=(list,val)=>list.map(v=>`<option${v===val?" selected":""}>${esc(v)}</option>`).join("");
-const none=t=>`<div class="mut">${esc(t)}</div>`;
+const daysBetween=(a,b)=>Math.round((new Date(b+"T12:00:00")-new Date(a+"T12:00:00"))/864e5);
+const EMOJI={tomato:"🍅",eggplant:"🍆",chile:"🌶️",cucumber:"🥒",garlic:"🧄",onions:"🧅",carrots:"🥕","broccoli or cauliflower":"🥦","lettuce and spinach":"🥬",romaine:"🥬",kale:"🥬",arugula:"🌿",basil:"🌿",parsley:"🌿",chives:"🌱",scallions:"🌱",mint:"🍃"};
+const em=c=>EMOJI[c]||"🌱";
+let G=null,pot=null,crop=null,unit="lb",seq=0,timer=0;
+const slotsAll=()=>G.zones.flatMap(z=>z.slots);
+function growth(p){if(!p)return 0;const n=G.crops[p.crop].days;return Math.max(0,daysBetween(p.planted_on,G.today)/n)}
+
+/* a drawn pot: soil, then a sprout, a bush, or a bush with its crop; planted pots get a face */
+function potArt(container,p){
+ const big=/15|10/.test(container),trough=/trough|deep/.test(container),w=trough?58:big?48:38,x=32-w/2,g=growth(p);
+ const leaf=(cx,cy,r,a)=>`<ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r*.55}" transform="rotate(${a} ${cx} ${cy})" fill="#5a9e5c" stroke="#3f7a45" stroke-width=".8"/>`;
+ let plant="";
+ if(p&&g<.25)plant=`<path d="M32 42V32" stroke="#3f7a45" stroke-width="2"/>`+leaf(27,32,6,30)+leaf(37,32,6,-30);
+ else if(p){const s=g<.6?.75:1;plant=`<g transform="translate(32 42) scale(${s}) translate(-32 -42)"><path d="M32 42V20" stroke="#3f7a45" stroke-width="2.5"/>`
+   +leaf(22,34,10,25)+leaf(42,34,10,-25)+leaf(24,24,9,40)+leaf(40,24,9,-40)+leaf(32,16,9,90)+"</g>"
+   +(g>=.85?`<text x="22" y="32" font-size="13">${em(p.crop)}</text><text x="34" y="24" font-size="11">${em(p.crop)}</text>`:"")}
+ const face=p?`<circle cx="26" cy="57" r="1.7" fill="#4a2618"/><circle cx="38" cy="57" r="1.7" fill="#4a2618"/><path d="M28 61q4 3.5 8 0" fill="none" stroke="#4a2618" stroke-width="1.5" stroke-linecap="round"/><circle cx="22" cy="61" r="2.2" fill="#e98b7d" opacity=".7"/><circle cx="42" cy="61" r="2.2" fill="#e98b7d" opacity=".7"/>`
+   :`<text x="32" y="63" font-size="16" text-anchor="middle" fill="#fff" opacity=".85">+</text>`;
+ return `<svg viewBox="${p?"0 0 64 74":"0 34 64 40"}" aria-hidden="true" class="${p?"":"bare"}"><ellipse cx="32" cy="71" rx="${w/2}" ry="3" fill="#000" opacity=".15"/>
+ <path d="M${x+3} 46H${x+w-3}L${x+w-8} 70H${x+8}Z" fill="#c8704a"/><rect x="${x}" y="41" width="${w}" height="8" rx="3" fill="#dc8a62"/><ellipse cx="32" cy="42" rx="${w/2-4}" ry="2.5" fill="#5b3b28"/>${plant}${face}</svg>`}
+
 async function loadGarden(){try{G=await api("/api/garden");render()}catch(e){$("gmsg").textContent=e.message}}
 function render(){
- const planted=G.zones.flatMap(z=>z.slots).filter(s=>s.planted).length;
+ const planted=slotsAll().filter(s=>s.planted).length;
  $("gmsg").textContent=`${md(G.today)}: ${planted} pots planted`;
- $("galerts").innerHTML=G.alerts.map(a=>`<div class="alert">${esc(a)}</div>`).join("");
- $("gweek").innerHTML=G.forecast.ok?G.forecast.days.map(d=>`<div>${new Date(d.date+"T12:00:00").toLocaleDateString("en-US",{weekday:"short"})}<br><b>${Math.round(d.high)}°</b><br>${Math.round(d.low)}°<br><span class="mut">${d.rain??0}% rain</span></div>`).join(""):`<div style="grid-column:1/-1" class="mut">${esc(G.forecast.error)}</div>`;
- $("gtodo").innerHTML=G.todo.map(t=>`<p><b>${esc(t.action)}: ${esc(t.crop)}</b><br><span class="mut">${t.status==="now"?"now, until "+md(t.end):"opens "+md(t.start)}${t.free.length?" · free pots "+esc(t.free.join(", ")):""}</span></p>`).join("")||none("Nothing left to plant.");
- $("gcook").innerHTML=!G.recipe_count?none("No recipes yet. Run a backup on the Backups tab first."):
-  !G.ripe.length?none("Nothing ripe yet. Recipes show up when a planting is within two weeks of harvest, or after you log one."):
-  `<div class="mut">${G.ripe.map(r=>esc(r.crop)+(r.picked?" (picked)":" (ready about "+md(r.ready)+")")).join(", ")}</div>`+
-  (G.recipes.map(r=>`<p><a href="${esc(r.link)}">${esc(r.name)}</a><br><span class="mut">uses ${esc(r.uses.join(", "))}${r.rating?" · "+r.rating+" stars":""}${r.last_cooked?" · last cooked "+esc(r.last_cooked):""}</span></p>`).join("")||none("No matching recipes."));
- $("gyard").innerHTML=G.zones.map(z=>`<p style="margin:10px 0 0"><b>${esc(z.description)}</b></p><div class="pots">`+z.slots.map(s=>`<button data-slot="${esc(s.id)}" class="${s.planted?"full":""}"><b>${esc(s.id)}</b><br>${s.planted?esc(s.planted.crop)+'<br><span class="mut">'+md(s.planted.planted_on)+"</span>":'<span class="mut">empty · '+esc(s.suits)+"</span>"}</button>`).join("")+"</div>").join("");
- const names=Object.keys(G.crops).sort();
- for(const id of ["pcrop","hcrop"]){const v=$(id).value;$(id).innerHTML=opts(names,v)}
- $("hunit").innerHTML=opts(G.units,$("hunit").value);
- if(!$("hdate").value){$("hdate").value=G.today;cropDefaults()}
- const H=G.harvests;
- $("htotals").innerHTML=H.totals.length?`<p><b>${H.year} totals:</b> ${H.totals.map(t=>esc(t.crop)+" "+t.qty+" "+esc(t.unit)).join(" · ")}</p><table>`+H.recent.map(h=>`<tr><td>${md(h.picked_on)}</td><td>${esc(h.crop)}</td><td>${h.qty} ${esc(h.unit)}</td><td><button data-del="${h.id}">Delete</button></td></tr>`).join("")+"</table>":none("No harvests logged yet.");
- $("gplan").innerHTML="<table><tr><th>Crop</th><th>Cooked (12 mo)</th><th>When</th></tr>"+G.plan.map(p=>`<tr><td>${esc(p.crop)}<div class="mut">${esc(p.zones.join(", "))}</div></td><td>${p.cooked}</td><td>${p.windows.map(w=>esc(w.action)+" "+md(w.start)+" to "+md(w.end)).join("<br>")}</td></tr>`).join("")+"</table>";
- $("gpings").innerHTML=G.pings?'Phone pings are on. <button id="ptest">Send a test ping</button> <span id="pingmsg"></span>':"Phone pings are off. Set NTFY_URL in .env to turn them on.";
+ $("galerts").innerHTML=G.alerts.map(a=>`<div class="alert">❄️ ${esc(a)}</div>`).join("");
+ const sky=d=>d.low<=38?"❄️":(d.rain??0)>=50?"🌧️":d.high>=92?"🥵":(d.rain??0)>=20?"⛅":"☀️";
+ $("gweek").innerHTML=G.forecast.ok?G.forecast.days.map(d=>`<div title="${d.rain??0}% rain">${new Date(d.date+"T12:00:00").toLocaleDateString("en-US",{weekday:"short"})}<span>${sky(d)}</span><b>${Math.round(d.high)}°</b><br><span class="mut lo">${Math.round(d.low)}°</span></div>`).join(""):`<p class="mut sm" style="grid-column:1/-1">${esc(G.forecast.error)}</p>`;
+ $("gbasket").innerHTML=G.harvests.totals.length?`<b>🧺 ${G.harvests.year} basket</b>`+G.harvests.totals.map(t=>`<span class="pill">${em(t.crop)} ${t.qty} ${esc(t.unit)} ${esc(t.crop)}</span>`).join(""):"";
+ const names={pad:["☀️","Pavement pad","full sun, hot and dry"],east:["⛵","Under the sails","partial sun"],strip:["🌤️","Shaded strip","indirect light, cooler"],lightwell:["🌙","Lightwell","deepest shade"]};
+ $("gyard").innerHTML='<div class="compass">⬆ North</div>'+["pad","east","strip","lightwell"].map(k=>{const z=G.zones.find(z=>z.zone===k),n=names[k];
+  return `<section class="zone ${k}"><h2>${n[0]} ${n[1]} <span>${n[2]}</span></h2><div class="pots">`+z.slots.map(s=>{const p=s.planted,g=growth(p);
+   return `<button data-slot="${esc(s.id)}" class="pot${p?" full":""}${p&&g>=.85?" ripe":""}" aria-label="${esc(s.id+" "+(p?p.crop:"empty, suits "+s.suits))}" title="${esc(s.id+" · "+s.container)}">${potArt(s.container,p)}<span>${p?em(p.crop)+" "+esc(p.crop):esc(s.suits)}</span>${p?`<i class="meter"><i style="width:${Math.min(100,g*100)}%"></i></i>`:""}</button>`}).join("")+"</div></section>"}).join("")+'<div class="compass">🛖 shed side · South</div>';
+ $("gtodo").innerHTML=G.todo.map(t=>`<button class="tile2" ${t.free.length?`data-slot="${esc(t.free[0])}" data-crop="${esc(t.crop)}"`:"disabled"}><span class="big">${em(t.crop)}</span><b>${esc(t.action)}: ${esc(t.crop)}</b><span class="mut sm">${t.status==="now"?"now, until "+md(t.end):"opens "+md(t.start)}</span><span class="mut sm">${t.free.length?t.free.length+(t.free.length===1?" free pot":" free pots"):"no free pot"}</span></button>`).join("")||'<p class="mut sm">Nothing left to plant.</p>';
+ $("gcook").innerHTML=!G.recipe_count?'<p class="mut sm">No recipes yet. Run a backup first.</p>':!G.ripe.length?'<p class="mut sm">Nothing ripe yet.</p>':
+  G.recipes.map(r=>`<a class="tile2" href="${esc(r.link)}"><span class="big">${r.uses.map(em).join("")}</span><b>${esc(r.name)}</b><span class="mut sm">${r.rating?"★".repeat(r.rating)+" · ":""}uses ${esc(r.uses.join(", "))}</span></a>`).join("")||'<p class="mut sm">No matching recipes.</p>';
+ calendar();
+ $("gpings").innerHTML=G.pings?'Phone pings are on. <button id="ptest" class="s">Send a test ping</button> <span id="pingmsg"></span>':"Phone pings are off. Set NTFY_URL to turn them on.";
  if($("ptest"))$("ptest").onclick=async()=>{try{await post("/api/garden/ping-test",{});$("pingmsg").textContent="sent"}catch(e){$("pingmsg").textContent=e.message}};
 }
-function cropDefaults(){const c=G.crops[$("hcrop").value];if(!c)return;$("hitem").value=c.pantry_name;
+function calendar(){
+ const pos=d=>{const x=new Date(d+"T12:00:00");return (x.getMonth()+(x.getDate()-1)/31)/12*100};
+ const cls=a=>/indoors/.test(a)?"in":/sow/.test(a)?"sow":"tr";
+ $("gplan").innerHTML='<div class="cal head2"><span></span><div>'+"JFMAMJJASOND".split("").map(m=>`<em>${m}</em>`).join("")+"</div></div>"+
+  G.plan.map(p=>`<div class="cal"><span>${em(p.crop)} ${esc(p.crop)}</span><div><u style="left:${pos(G.today)}%"></u>`+p.windows.map(w=>{const a=pos(w.start),b=pos(w.end),t=esc(w.action+" "+md(w.start)+" to "+md(w.end));
+   return `<i class="${cls(w.action)}" style="left:${a}%;width:${Math.max(2,(b>=a?b:100)-a)}%" title="${t}" aria-label="${t}"></i>`}).join("")+"</div></div>").join("");
+}
+
+/* the pot pop-up: empty pots get planted, planted pots get harvested */
+const slot=()=>slotsAll().find(x=>x.id===pot);
+function openPot(id,want){pot=id;const s=slot(),p=s.planted;$("poterr").textContent="";
+ $("dhist").innerHTML="";$("pdate").value=G.today;$("pnotes").value="";
+ crop=want||(p?p.crop:Object.keys(G.crops).find(n=>n.includes(s.suits.split(" or ")[0])));
+ show(p?"harvest":"plant");if(!$("potdlg").open)$("potdlg").showModal();$("potdlg").scrollTop=0}
+function show(mode){const s=slot(),p=s.planted,h=mode==="harvest";
+ $("dharvest").classList.toggle("hide",!h);$("dplant").classList.toggle("hide",h);
+ $("pclear").classList.toggle("hide",!p);$("pchange").classList.toggle("hide",!(p&&h));
+ $("dart").innerHTML=potArt(s.container,p);
+ $("potname").textContent=p?`${em(p.crop)} ${p.crop}`:"Empty pot";
+ const g=growth(p),day=p?daysBetween(p.planted_on,G.today):0;
+ $("potnow").textContent=p?`${s.id} · ${s.container} · day ${day} of about ${G.crops[p.crop].days}${g>=1?" · ready!":""}${p.notes?" · "+p.notes:""}`:`${s.id} · ${s.container} · suits ${s.suits}`;
+ $("dprog").classList.toggle("hide",!p);$("dprog").firstElementChild.style.width=Math.min(100,g*100)+"%";
+ if(h){$("hqty").value=1;$("hdate").value=G.today;$("hpantry").checked=true;cropDefaults();units();history();preview()}
+ else chips()}
+function chips(){const s=slot();const names=Object.keys(G.crops).sort((a,b)=>(s.suits.includes(b)-s.suits.includes(a))||a.localeCompare(b));
+ $("pcrops").innerHTML=names.map(n=>`<button data-crop="${esc(n)}" aria-pressed="${n===crop}"><span>${em(n)}</span>${esc(n)}</button>`).join("")}
+function units(){$("hunits").innerHTML=G.units.map(u=>`<button data-unit="${u}" aria-pressed="${u===unit}">${u}</button>`).join("")}
+function history(){const rows=G.harvests.recent.filter(h=>h.crop===crop).slice(0,4);
+ $("dhist").innerHTML=rows.length?'<div class="mut sm">Recent picks</div>'+rows.map(h=>`<div class="lap"><span>${md(h.picked_on)} · ${h.qty} ${esc(h.unit)}</span><button class="x" data-del="${h.id}" aria-label="Delete this entry">×</button></div>`).join(""):""}
+function cropDefaults(){const c=G.crops[crop];$("hitem").value=c.pantry_name;
  const d=new Date(($("hdate").value||G.today)+"T12:00:00");d.setDate(d.getDate()+c.shelf_days);$("hexp").value=d.toISOString().slice(0,10)}
-$("gyard").onclick=e=>{const b=e.target.closest("button");if(!b)return;pot=b.dataset.slot;
- const s=G.zones.flatMap(z=>z.slots).find(x=>x.id===pot),p=s.planted;$("potname").textContent=pot+" ("+s.container+")";
- $("potnow").textContent=p?`Holds ${p.crop}, planted ${md(p.planted_on)}.`:`Empty. Suited to ${s.suits}.`;
- $("pcrop").value=p?p.crop:Object.keys(G.crops).find(n=>n.includes(s.suits.split(" or ")[0]));
- $("pdate").value=p?p.planted_on:G.today;$("pnotes").value=p?p.notes:"";$("psave").textContent=p?"Replace":"Plant";
- $("pclear").hidden=!p;$("poterr").textContent="";$("potdlg").showModal()};
-const act=async(path,body,msg)=>{try{const r=await post(path,body);await loadGarden();if(r.warning)$("gmsg").textContent=r.warning;$("potdlg").close()}catch(e){$(msg||"gmsg").textContent=e.message}};
-$("psave").onclick=()=>act("/api/garden/plant",{slot:pot,crop:$("pcrop").value,on:$("pdate").value,notes:$("pnotes").value},"poterr");
-$("pclear").onclick=()=>act("/api/garden/clear",{slot:pot},"poterr");
+const harvest=()=>({crop,slot:pot,qty:$("hqty").value,unit,on:$("hdate").value,item:$("hitem").value,expires:$("hexp").value});
+/* show what the pantry will say before anything is written */
+function preview(){clearTimeout(timer);const n=++seq,use=$("hpantry").checked,h=harvest(),ok=Number(h.qty)>0;
+ document.querySelectorAll(".pf").forEach(e=>e.classList.toggle("hide",!use));
+ $("hsave").disabled=!ok||use;
+ if(!ok){$("hmsg").textContent="Enter an amount.";return}
+ if(!use){$("hmsg").textContent="Logs the harvest only. Pantry unchanged.";return}
+ $("hmsg").textContent="Checking your pantry...";
+ timer=setTimeout(async()=>{try{const d=await post("/api/garden/pantry/preview",h);if(n!==seq)return;
+   $("hmsg").textContent=`Pantry "${d.item}": ${d.from?d.from+" → ":""}${d.to}, expires ${d.expires}`;$("hsave").disabled=false}
+  catch(e){if(n===seq)$("hmsg").textContent=e.message+" (untick the pantry box to log the harvest only)"}},350)}
+["hqty","hitem","hexp","hpantry"].forEach(id=>$(id).addEventListener("input",preview));
+$("hdate").addEventListener("change",()=>{cropDefaults();preview()});
+const step=d=>{$("hqty").value=Math.max(.25,(Number($("hqty").value)||0)+d);preview()};
+$("hless").onclick=()=>step(-1);$("hmore").onclick=()=>step(1);
+$("hunits").onclick=e=>{const b=e.target.closest("button");if(b){unit=b.dataset.unit;units();preview()}};
+$("pcrops").onclick=e=>{const b=e.target.closest("button");if(b){crop=b.dataset.crop;chips()}};
+$("hsave").onclick=async()=>{const h=harvest(),use=$("hpantry").checked;$("hsave").disabled=true;seq++;
+ try{await post("/api/garden/harvest",h)}catch(e){$("hmsg").textContent=e.message;return}
+ let msg=`${em(crop)} Harvest logged.`;
+ if(use){try{await post("/api/garden/pantry/add",h);msg=`${em(crop)} Harvest logged and pantry updated.`}catch(e){msg="Harvest logged, but the pantry was NOT updated: "+e.message}}
+ await loadGarden();history();$("hmsg").textContent=msg};
+$("dhist").onclick=async e=>{const b=e.target.closest("button");if(!b||!confirm("Delete this harvest entry? The pantry is not changed."))return;
+ try{await post("/api/garden/harvest/delete",{id:b.dataset.del});await loadGarden();history()}catch(x){$("poterr").textContent=x.message}};
+const act=async(path,body)=>{try{const r=await post(path,body);await loadGarden();if(r.warning)$("gmsg").textContent=r.warning;$("potdlg").close()}catch(e){$("poterr").textContent=e.message}};
+$("psave").onclick=()=>act("/api/garden/plant",{slot:pot,crop,on:$("pdate").value,notes:$("pnotes").value});
+$("pclear").onclick=()=>{if(confirm("Remove this plant from the pot?"))act("/api/garden/clear",{slot:pot})};
+$("pchange").onclick=()=>show("plant");
 $("pclose").onclick=()=>$("potdlg").close();
+$("gyard").onclick=$("gtodo").onclick=e=>{const b=e.target.closest("button[data-slot]");if(b)openPot(b.dataset.slot,b.dataset.crop)};
 $("sync").onclick=async()=>{const b=$("sync");b.disabled=true;b.textContent="Syncing...";
  try{const r=await post("/api/sync",{});$("gmsg").textContent=r.ok?"Synced "+r.dates+" dates":"Sync errors: "+r.errors.join("; ")}catch(e){$("gmsg").textContent=e.message}
  b.disabled=false;b.textContent="Sync from Paprika"};
-const harvest=()=>({crop:$("hcrop").value,qty:$("hqty").value,unit:$("hunit").value,on:$("hdate").value,item:$("hitem").value,expires:$("hexp").value});
-const reset=()=>{$("hsave").disabled=true;$("hmsg").textContent="";$("hpfields").hidden=!$("hpantry").checked};
-["hcrop","hdate"].forEach(id=>$(id).addEventListener("change",cropDefaults));
-["hcrop","hqty","hunit","hdate","hitem","hexp","hpantry"].forEach(id=>$(id).addEventListener("input",reset));
-$("hprev").onclick=async()=>{const h=harvest();if(!(Number(h.qty)>0)){$("hmsg").textContent="Enter an amount.";return}
- if(!$("hpantry").checked){$("hmsg").textContent=`Will log ${h.qty} ${h.unit} of ${h.crop}. Pantry unchanged.`;$("hsave").disabled=false;return}
- try{$("hmsg").textContent="checking your pantry...";const d=await post("/api/garden/pantry/preview",h);
-  $("hmsg").textContent=`Will log the harvest and ${d.action} pantry item "${d.item}": ${d.from?d.from+" → ":""}${d.to}, expires ${d.expires}.`;$("hsave").disabled=false}
- catch(e){$("hmsg").textContent=e.message+" (untick the pantry box to log the harvest only)"}};
-$("hsave").onclick=async()=>{const h=harvest();$("hsave").disabled=true;
- try{await post("/api/garden/harvest",h)}catch(e){$("hmsg").textContent=e.message;return}
- let msg="Harvest logged.";
- if($("hpantry").checked){try{await post("/api/garden/pantry/add",h);msg="Harvest logged and pantry updated."}catch(e){msg="Harvest logged, but the pantry was NOT updated: "+e.message}}
- $("hmsg").textContent=msg;loadGarden()};
-$("htotals").onclick=e=>{const b=e.target.closest("button");if(b&&confirm("Delete this harvest entry? The pantry is not changed."))act("/api/garden/harvest/delete",{id:b.dataset.del},"hmsg")};
 async function loadPantry(){$("pmsg").textContent="reading Paprika...";try{const items=(await api("/api/garden/pantry")).items.filter(i=>i.garden);$("pmsg").textContent="";
- $("plist").innerHTML=items.length?"<table>"+items.map(i=>`<tr><td>${esc(i.item)}</td><td>${esc(i.quantity)}</td><td>${i.expires?"expires "+esc(i.expires):""}</td><td><button data-uid="${esc(i.uid)}" data-item="${esc(i.item)}">Used up</button></td></tr>`).join("")+"</table>":none("Nothing from the garden in the pantry yet.")}catch(e){$("pmsg").textContent=e.message}}
+ $("plist").innerHTML=items.map(i=>`<div class="tile2"><span class="big">🫙</span><b>${esc(i.item)}</b><span class="mut sm">${esc(i.quantity)}${i.expires?" · expires "+esc(i.expires):""}</span><button class="s" data-uid="${esc(i.uid)}" data-item="${esc(i.item)}">Used up</button></div>`).join("")||'<p class="mut sm">Nothing from the garden in the pantry yet.</p>'}catch(e){$("pmsg").textContent=e.message}}
 $("pload").onclick=loadPantry;
 $("plist").onclick=async e=>{const b=e.target.closest("button");if(!b||!confirm(`Remove "${b.dataset.item}" from your Paprika pantry?`))return;
  try{await post("/api/garden/pantry/used",{uid:b.dataset.uid});loadPantry()}catch(x){$("pmsg").textContent=x.message}};
