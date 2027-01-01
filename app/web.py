@@ -201,6 +201,7 @@ def make_server(host, port, store, api_token, sync_fn, tz="America/New_York", ba
                 "/api/garden/pantry/preview": lambda: garden.pantry_change(**pantry_args())[0],
                 "/api/garden/pantry/add": lambda: garden.pantry_add(**pantry_args()),
                 "/api/garden/pantry/used": lambda: garden.pantry_used(body.get("uid")),
+                "/api/garden/shop": lambda: garden.shop(body.get("id"), body.get("got") is True),
                 "/api/garden/ping-test": lambda: (garden.send("Test ping from your garden page."), {"ok": True})[1],
             }
             if path not in routes:

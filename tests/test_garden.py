@@ -81,6 +81,11 @@ class Windows(unittest.TestCase):
         self.assertEqual(w["start"], "2028-10-15")
 
 
+    def test_shopping_ids_are_unique(self):
+        ids = [row[0] for _, rows in garden.SHOPPING for row in rows]
+        self.assertEqual(len(ids), len(set(ids)))
+
+
 class FrostAndZones(unittest.TestCase):
     def test_frost_warning_within_two_days(self):
         lows = {date(2027, 10, 2): 34.0, date(2027, 10, 9): 30.0}
@@ -223,6 +228,10 @@ class Service(unittest.TestCase):
         self.assertEqual(call("/api/garden", token="wrong")[0], 401)
         self.assertEqual(call("/api/garden/plant", {"slot": "S-K1", "crop": "kale"})[0], 200)
         self.assertEqual(call("/api/garden/plant", {"slot": "Z", "crop": "kale"})[0], 400)
+        self.assertEqual(call("/api/garden/shop", {"id": "kale", "got": True})[0], 200)
+        self.assertEqual(call("/api/garden/shop", {"id": "nope", "got": True})[0], 400)
+        got = [i["id"] for g in call("/api/garden")[1]["shopping"] for i in g["items"] if i["got"]]
+        self.assertEqual(got, ["kale"])
         code, out = call("/api/garden")
         self.assertEqual(code, 200)
         self.assertEqual(out["recipe_count"], 4)

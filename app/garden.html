@@ -135,6 +135,7 @@ dialog{width:100%;max-height:92vh}.pothead .prog{width:150px}
 .form{display:flex;flex-wrap:wrap;gap:8px}.form label{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:2px;flex:1 1 140px}.form input{width:100%}
 button.wide{width:100%;font-size:16px;padding:11px;margin:10px 0 6px}
 .acts.foot{justify-content:flex-end;margin-top:12px}.acts.foot button{flex:0 0 auto}
+.grp{font-weight:650;margin:10px 0 2px}.buy{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line);cursor:pointer}.buy input{width:20px;height:20px;flex:none;margin:1px 0 0;accent-color:var(--acc)}.buy small{display:block;color:var(--mut)}.buy.got span{text-decoration:line-through;opacity:.55}
 @media(max-width:620px){.yard{grid-template-columns:1fr}.zone.lightwell{margin:0 4%}button.pot{width:72px}}
 </style></head><body>
 <main>
@@ -149,6 +150,7 @@ button.wide{width:100%;font-size:16px;padding:11px;margin:10px 0 6px}
 <div class="basket" id="gbasket"></div>
 <div class="yard" id="gyard"></div>
 <h2 class="sec">To do</h2><div class="cards" id="gtodo"></div>
+<h2 class="sec" id="shop">Shopping list <span id="shopn"></span></h2><div class="card" id="gshop"></div>
 <h2 class="sec">Cook what's ripe</h2><div class="cards" id="gcook"></div>
 <h2 class="sec">From the garden in your pantry</h2><div><button id="pload">🫙 Look in the pantry</button> <span class="mut sm" id="pmsg" role="status"></span><div class="cards" id="plist"></div></div>
 <h2 class="sec">Planting calendar</h2><div class="card"><div class="leg"><span><b style="background:var(--acc)"></b>sow</span><span><b style="background:#c8743c"></b>transplant or plant</span><span><b style="background:#8b6fc0"></b>start indoors</span></div><div id="gplan"></div></div>
@@ -219,10 +221,14 @@ function render(){
  $("gtodo").innerHTML=G.todo.map(t=>`<button class="tile2" ${t.free.length?`data-slot="${esc(t.free[0])}" data-crop="${esc(t.crop)}"`:"disabled"}><span class="big">${em(t.crop)}</span><b>${esc(t.action)}: ${esc(t.crop)}</b><span class="mut sm">${t.status==="now"?"now, until "+md(t.end):"opens "+md(t.start)}</span><span class="mut sm">${t.free.length?t.free.length+(t.free.length===1?" free pot":" free pots"):"no free pot"}</span></button>`).join("")||'<p class="mut sm">Nothing left to plant.</p>';
  $("gcook").innerHTML=!G.recipe_count?'<p class="mut sm">No recipes yet. Run a backup first.</p>':!G.ripe.length?'<p class="mut sm">Nothing ripe yet.</p>':
   G.recipes.map(r=>`<a class="tile2" href="${esc(r.link)}"><span class="big">${r.uses.map(em).join("")}</span><b>${esc(r.name)}</b><span class="mut sm">${r.rating?"★".repeat(r.rating)+" · ":""}uses ${esc(r.uses.join(", "))}</span></a>`).join("")||'<p class="mut sm">No matching recipes.</p>';
- calendar();
+ calendar();shopping();
  $("gpings").innerHTML=G.pings?'Phone pings are on. <button id="ptest" class="s">Send a test ping</button> <span id="pingmsg"></span>':"Phone pings are off. Set NTFY_URL to turn them on.";
  if($("ptest"))$("ptest").onclick=async()=>{try{await post("/api/garden/ping-test",{});$("pingmsg").textContent="sent"}catch(e){$("pingmsg").textContent=e.message}};
 }
+function shopping(){const all=G.shopping.flatMap(g=>g.items);$("shopn").textContent=`· ${all.filter(i=>i.got).length} of ${all.length} got`;
+ $("gshop").innerHTML=G.shopping.map(g=>`<div class="grp">${esc(g.group)}</div>`+g.items.map(i=>`<label class="buy${i.got?" got":""}"><input type="checkbox" data-id="${esc(i.id)}"${i.got?" checked":""}><span><b>${esc(i.item)}</b> ${esc(i.variety)}<small>${esc(i.when)}</small></span></label>`).join("")).join("")
+  +'<p class="mut sm">Free seeds, if still running (check first): <a href="https://natureofyourneighborhood.org/gardening/capitol-hill-seed-library/">Capitol Hill Seed Library</a> and <a href="https://sites.google.com/view/mtpleasantseedlibrary/home">Mt. Pleasant Seed Library</a>.</p>'}
+$("gshop").onchange=async e=>{const c=e.target;try{await post("/api/garden/shop",{id:c.dataset.id,got:c.checked});await loadGarden()}catch(x){c.checked=!c.checked;$("gmsg").textContent=x.message}};
 function calendar(){
  const pos=d=>{const x=new Date(d+"T12:00:00");return (x.getMonth()+(x.getDate()-1)/31)/12*100};
  const cls=a=>/indoors/.test(a)?"in":/sow/.test(a)?"sow":"tr";

@@ -204,3 +204,32 @@ HARVEST = {
     "carrots": (75, 30, "carrots"), "broccoli or cauliflower": (70, 7, "broccoli"),
     "onions": (100, 60, "onions"),
 }
+
+
+# --- Shopping list --------------------------------------------------------
+# (group, [(id, item, variety, when)]). Ids are stored once ticked, so keep them stable.
+SHOPPING = (
+    ("Seeds", (
+        ("kale", "Kale", "Lacinato, or Red Russian", "sow Feb 15 - Mar 31"),
+        ("scallions", "Scallions", "Evergreen bunching", "sow from Mar 1"),
+        ("parsley", "Parsley", "Italian flat-leaf", "sow from Mar 1"),
+        ("romaine", "Romaine", "Parris Island, or Jericho", "sow from Mar 15"),
+        ("lettuce", "Lettuce", "Black Seeded Simpson, or any oakleaf", "sow from Mar 15"),
+        ("spinach", "Spinach", "Bloomsdale", "sow from Mar 15"),
+        ("arugula", "Arugula", "any", "sow from Mar 15"),
+        ("carrots", "Carrots", "Paris Market, or Danvers Half Long", "sow Apr 1 - 20"),
+        ("cucumber", "Cucumber", "Spacemaster, or any bush type", "sow from Apr 24"),
+        ("basil", "Basil", "Genovese, or Prospera", "start indoors, or buy plants for May 15"),
+    )),
+    ("Onion sets", (("onions", "Onions", "intermediate-day, such as Candy", "plant in March"),)),
+    ("Young plants", (
+        ("chives", "Chives", "any", "March - April"),
+        ("mint", "Mint", "any", "March - April"),
+        ("tomato-celebrity", "2 tomatoes", "Celebrity", "late April - mid May"),
+        ("tomato-sungold", "2 cherry tomatoes", "Sun Gold", "late April - mid May"),
+        ("eggplant", "1 eggplant", "Fairy Tale or Patio Baby", "May"),
+        ("chile", "4 chiles", "jalapeno, shishito, or what you cook", "May"),
+        ("broccoli", "3 broccoli", "any", "late July"),
+    )),
+    ("Later", (("garlic", "Garlic bulbs", "for fall planting", "order late summer, plant Oct 15 - Nov 15"),)),
+)

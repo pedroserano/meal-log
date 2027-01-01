@@ -110,6 +110,20 @@ class Gardening:
                 "WHERE substr(picked_on,1,4)=? GROUP BY crop, unit ORDER BY crop", (year,))]
         return {"recent": recent, "totals": totals, "year": year}
 
+    # ---- shopping list ---------------------------------------------------------
+    def shopping(self) -> list[dict]:
+        got = set(self.store.get_meta("garden_bought") or [])
+        return [{"group": group, "items": [{"id": i, "item": n, "variety": v, "when": w, "got": i in got}
+                                           for i, n, v, w in items]} for group, items in garden.SHOPPING]
+
+    def shop(self, item, got) -> dict:
+        if item not in {row[0] for _, rows in garden.SHOPPING for row in rows}:
+            raise ValueError("unknown shopping item")
+        have = set(self.store.get_meta("garden_bought") or [])
+        have.add(item) if got else have.discard(item)
+        self.store.set_meta("garden_bought", sorted(have))
+        return {"ok": True}
+
     # ---- recipes (from the nightly backup, no network) --------------------
     def recipes(self) -> list[dict]:
         if not self.backup_dir or not (self.backup_dir / "state.json").exists():
@@ -246,7 +260,7 @@ class Gardening:
                 "zones": zones, "plan": plan, "ripe": ripe, "recipes": self.suggestions(ripe),
                 "recipe_count": len(self.recipes()), "harvests": self.harvests(), "units": list(UNITS),
                 "crops": {n: {"days": h[0], "shelf_days": h[1], "pantry_name": h[2]} for n, h in garden.HARVEST.items()},
-                "pings": bool(self.ntfy_url)}
+                "pings": bool(self.ntfy_url), "shopping": self.shopping()}
 
     # ---- Paprika pantry ------------------------------------------------------
     def _request(self, path, auth, data=None, ctype=None):

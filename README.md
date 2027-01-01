@@ -159,7 +159,7 @@ file imports into the Paprika app, the page works, and the Day One Shortcut crea
 
 ## Garden
 The **Garden** page (`/garden`, linked from the dashboard) holds the yard's pots and planting log, a planting calendar, the 7-day forecast
-(Open-Meteo) with frost and heat warnings, harvest logging from each pot, recipes for what's ripe (from the nightly backup, so run
+(Open-Meteo) with frost and heat warnings, harvest logging from each pot, a seed shopping checklist, recipes for what's ripe (from the nightly backup, so run
 one first; dishes with mammal meat other than bacon are left out), and Paprika pantry updates with a preview.
 Garden data lives in `meals.db`, so backups and **Restore meal log** include it.
 Optional `.env` settings: `NTFY_URL` (phone pings at 7:00, frost check at 15:00), `GARDEN_LAT`/`GARDEN_LON`,
