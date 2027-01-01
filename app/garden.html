@@ -227,7 +227,7 @@ function render(){
 }
 function shopping(){const all=G.shopping.flatMap(g=>g.items);$("shopn").textContent=`· ${all.filter(i=>i.got).length} of ${all.length} got`;
  $("gshop").innerHTML=G.shopping.map(g=>`<div class="grp">${esc(g.group)}</div>`+g.items.map(i=>`<label class="buy${i.got?" got":""}"><input type="checkbox" data-id="${esc(i.id)}"${i.got?" checked":""}><span><b>${esc(i.item)}</b> ${esc(i.variety)}<small>${esc(i.when)}</small></span></label>`).join("")).join("")
-  +'<p class="mut sm">Free seeds, if still running (check first): <a href="https://natureofyourneighborhood.org/gardening/capitol-hill-seed-library/">Capitol Hill Seed Library</a> and <a href="https://sites.google.com/view/mtpleasantseedlibrary/home">Mt. Pleasant Seed Library</a>.</p>'}
+  +'<p class="mut sm">Free seeds, DC: <a href="https://sites.google.com/view/mtpleasantseedlibrary/home">Mt. Pleasant Seed Library</a>, little free library at Powell Community Farm, 3149 16th St NW. Latest news found is from 2022, so check it is still running.</p>'}
 $("gshop").onchange=async e=>{const c=e.target;try{await post("/api/garden/shop",{id:c.dataset.id,got:c.checked});await loadGarden()}catch(x){c.checked=!c.checked;$("gmsg").textContent=x.message}};
 function calendar(){
  const pos=d=>{const x=new Date(d+"T12:00:00");return (x.getMonth()+(x.getDate()-1)/31)/12*100};
